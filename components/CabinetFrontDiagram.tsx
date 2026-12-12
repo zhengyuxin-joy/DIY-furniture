@@ -83,7 +83,16 @@ export function CabinetFrontDiagram({
   blocks.push({
     y: yBottom,
     h: topGap * scale,
-    label: `顶 ${topGap}`,
+    label: `顶隙${topGap}`,
+    kind: "gap",
+  });
+
+  const topFrame = FRAME_PROFILE_MM * scale;
+  yBottom -= topFrame;
+  blocks.push({
+    y: yBottom,
+    h: topFrame,
+    label: "顶框2020",
     kind: "gap",
   });
 
@@ -127,7 +136,7 @@ export function CabinetFrontDiagram({
                 textAnchor="middle"
                 className="fill-foreground text-[10px] font-semibold"
               >
-                第{heights.length - (b.drawerIndex ?? 0)}层 {b.label}
+                第{(b.drawerIndex ?? 0) + 1}层 {b.label}
               </text>
             </g>
           ) : (

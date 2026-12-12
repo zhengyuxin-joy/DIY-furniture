@@ -158,20 +158,28 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-/** 可用于抽屉盒的净高度（扣除顶/底隙与层间间距） */
-export function availableDrawerStackHeight(input: Pick<
-  CabinetInput,
-  | "height"
-  | "topGap"
-  | "bottomGap"
-  | "gapBetweenDrawers"
-  | "drawerCount"
->): number {
+/**
+ * 抽屉外廓可分配高度（§6 正视：H 扣除顶/底隙、层间距、顶框与底框 2020）。
+ */
+export function availableDrawerStackHeight(
+  input: Pick<
+    CabinetInput,
+    | "height"
+    | "topGap"
+    | "bottomGap"
+    | "gapBetweenDrawers"
+    | "drawerCount"
+  >,
+): number {
   const n = Math.max(1, input.drawerCount);
+  const frameReserve =
+    FRAME_PROFILE_MM +
+    (CABINET_HAS_BOTTOM_HORIZONTAL_FRAME ? FRAME_PROFILE_MM : 0);
   return (
     input.height -
     input.topGap -
     input.bottomGap -
+    frameReserve -
     input.gapBetweenDrawers * Math.max(0, n - 1)
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BomOverview } from "@/components/BomOverview";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
 import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
+import { DrawingChecklist } from "@/components/DrawingChecklist";
 import { HardwareOverview } from "@/components/HardwareOverview";
 import { CutListOverview } from "@/components/CutListOverview";
 import {
@@ -458,6 +459,18 @@ export function CalculatorApp() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">图纸步骤对照</CardTitle>
+          <CardDescription>
+            已按你提供的逐步示例核对；有出入的项会标「需核对」或「说明」
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DrawingChecklist input={mergedInput} result={result} />
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="cut" className="w-full">
         <TabsList className="grid w-full max-w-md grid-cols-2">

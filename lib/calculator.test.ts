@@ -1,4 +1,5 @@
 import {
+  availableDrawerStackHeight,
   calculateCabinet,
   computeSingleDrawer,
   EXAMPLE_INPUT,
@@ -9,6 +10,11 @@ import {
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg);
 }
+
+assert(
+  availableDrawerStackHeight(EXAMPLE_INPUT) === 512.5,
+  "stack height deducts frame 40 and gaps per §6",
+);
 
 const result = calculateCabinet(EXAMPLE_INPUT);
 
