@@ -21,7 +21,7 @@ const categoryHint: Record<BomLine["category"], string> = {
   frame: "2020 机架 · 立柱与横梁",
   drawer: "1515 抽屉盒型材",
   panel: "5mm 亚克力",
-  hardware: "角件、滑轨、螺母等",
+  hardware: "内置角槽、滑轨、螺母等",
 };
 
 function groupLines(lines: BomLine[]) {

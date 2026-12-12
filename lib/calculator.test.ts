@@ -60,21 +60,25 @@ assert(
   "all panel types need 4 corner notches per §13",
 );
 
-const bracket = result.lines.find((l) => l.name.includes("L 角件"));
-const tnut = result.lines.find((l) => l.name.includes("2020 滑块螺母"));
-assert(bracket?.quantity === 28, "corner brackets 28");
-assert(tnut?.quantity === 24, "frame T-nuts 24");
+const cornerSlot = result.lines.find((l) => l.name.includes("内置角槽"));
+const tnut = result.lines.find(
+  (l) => l.name.includes("2020 滑块螺母") && l.spec.includes("托梁"),
+);
+assert(cornerSlot?.quantity === 28, "internal corner slots 28");
+assert(tnut?.quantity === 24, "slide T-nuts on rails only 24");
+assert(
+  !result.lines.some(
+    (l) => l.name.includes("滑块螺母") && l.spec.includes("角件"),
+  ),
+  "no T-nuts for corner slots",
+);
 
-const m5 = result.lines
-  .filter((l) => l.name.includes("M5") && l.spec.includes("角件"))
-  .reduce((s, l) => s + l.quantity, 0);
 const m4conn = result.lines
   .filter((l) => l.name.includes("M4") && l.spec.includes("三通"))
   .reduce((s, l) => s + l.quantity, 0);
 const cubes = result.lines
   .filter((l) => l.name.includes("方形三通"))
   .reduce((s, l) => s + l.quantity, 0);
-assert(m5 === 56, "M5 for L-brackets 2×28");
 assert(m4conn === 96, "M4 for cubes 24×4 drawers");
 assert(cubes === 32, "8 cubes per drawer × 4");
 

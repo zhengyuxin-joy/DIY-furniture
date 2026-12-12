@@ -12,7 +12,7 @@ export function HardwareOverview({ lines }: { lines: BomLine[] }) {
       <div>
         <p className="text-sm font-medium">连接件与螺丝</p>
         <p className="text-xs text-muted-foreground">
-          按图纸 §1、§10–13：L 角件、滑块螺母、1515 三通、滑轨与脚轮紧固
+          按图纸：2020 内置角槽（随件螺丝）、托梁滑块螺母、1515 三通、滑轨与脚轮
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">

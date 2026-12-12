@@ -14,8 +14,7 @@ export const CABINET_BOTTOM_WIDTH_BARS = true;
 /** 布局/侧视图用：底框占用 20mm 纵高 */
 export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = CABINET_BOTTOM_WIDTH_BARS;
 
-/** 图纸：内置 L 角件、1515 三通、滑轨紧固 */
-export const SCREWS_M5_PER_L_BRACKET = 2;
+/** 图纸：2020 内置角槽（楔紧槽内，随件配螺丝、不用滑块螺母）、1515 三通、滑轨紧固 */
 export const DRAWER_CUBE_COUNT = 8;
 export const SCREWS_M4_PER_CUBE = 3;
 export const SCREWS_M4_PER_HANDLE = 2;
@@ -90,7 +89,7 @@ export interface CabinetInput {
   bottomGap: number;
   gapBetweenDrawers: number;
   casterHeight: number;
-  /** 小件采购余量（递归加在 L 角码、T 螺母等） */
+  /** 小件采购余量（加在内置角槽、托梁滑块螺母等） */
   hardwareSpare: number;
 }
 
@@ -366,32 +365,13 @@ export function computeSingleDrawer(
   ];
 }
 
-/** 2020 机架专用五金（图纸 §1、角件 + 滑轨机架侧） */
+/** 2020 机架专用五金（图纸 §1：滑轨机架侧；内置角槽螺丝随件不配螺母） */
 export function computeFrameHardwareLines(
   drawerCount: number,
-  bracketTotal: number,
-  hardwareSpare: number,
 ): BomLine[] {
   const rails = Math.max(0, drawerCount) * 2;
   const slideScrews = SLIDE_TNUTS_2020_PER_RAIL * rails;
-  const bracketScrews = bracketTotal * SCREWS_M5_PER_L_BRACKET;
   return [
-    {
-      category: "hardware",
-      name: "M5 内六角螺丝",
-      spec: "紧固内置 L 角件",
-      quantity: bracketScrews,
-      unit: "颗",
-      note: `${SCREWS_M5_PER_L_BRACKET} 颗/角件 × ${bracketTotal} 个角件`,
-    },
-    {
-      category: "hardware",
-      name: "2020 滑块螺母（角件用）",
-      spec: "预装入立柱/横梁槽",
-      quantity: bracketScrews + hardwareSpare,
-      unit: "个",
-      note: "与 M5 角件螺丝配套；建议角件侧先于托梁侧装配",
-    },
     {
       category: "hardware",
       name: "M6 内六角螺丝",
@@ -492,14 +472,15 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     },
     {
       category: "hardware",
-      name: "内置 L 角件",
+      name: "内置角槽",
       spec: "2020",
       quantity: bracketWithSpare,
       unit: "个",
       note:
-        hardwareSpare > 0
-          ? `角部 16 + 托梁端 ${railBrackets}，另加备品 ${hardwareSpare}`
-          : `角部 16 + 托梁端 ${railBrackets}（图纸 28+）`,
+        (hardwareSpare > 0
+          ? `角部 16 + 托梁端 ${railBrackets}，另加备品 ${hardwareSpare} · `
+          : `角部 16 + 托梁端 ${railBrackets}（图纸 28+） · `) +
+        "楔紧式连接，随件配螺丝，不需滑块螺母",
     },
     {
       category: "hardware",
@@ -516,7 +497,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       quantity: 4,
       unit: "个",
     },
-    ...computeFrameHardwareLines(count, bracketTotal, hardwareSpare),
+    ...computeFrameHardwareLines(count),
   ];
 
   const allDrawerLines: BomLine[] = [];

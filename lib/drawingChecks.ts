@@ -24,7 +24,7 @@ export function buildDrawingChecks(
 ): DrawingCheck[] {
   const checks: DrawingCheck[] = [];
   const count = result.layout.resolvedDrawerHeights.length;
-  const brackets = result.lines.find((l) => l.name.includes("内置 L 角件"));
+  const brackets = result.lines.find((l) => l.name.includes("内置角槽"));
   const tnuts = result.lines.find((l) =>
     l.name.includes("2020 滑块螺母") && l.spec.includes("托梁"),
   );
@@ -40,10 +40,10 @@ export function buildDrawingChecks(
 
   checks.push({
     step: "§1 机架",
-    title: "L 角件与 2020 滑块螺母",
+    title: "内置角槽与托梁滑块螺母",
     status:
       brackets?.quantity === 28 && tnuts?.quantity === 24 ? "ok" : "info",
-    detail: `角件 ${brackets?.quantity ?? "?"}（图示 28+）· 托梁预装螺母 ${tnuts?.quantity ?? "?"}（${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨×${2 * count} 侧轨，图示 24+）。`,
+    detail: `内置角槽 ${brackets?.quantity ?? "?"}（图示 28+，楔紧配螺丝、不用螺母）· 托梁滑块螺母 ${tnuts?.quantity ?? "?"}（${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨×${2 * count} 侧轨，图示 24+）。`,
   });
 
   checks.push({
@@ -128,7 +128,7 @@ export function buildDrawingChecks(
     title: "3D 未完全还原之处",
     status: "info",
     detail:
-      "脚轮、L 角件、板件切角实体、拉手实体为简化示意；下料以切割图与 BOM 为准。",
+      "脚轮、内置角槽、板件切角实体、拉手实体为简化示意；下料以切割图与 BOM 为准。",
   });
 
   return checks;
