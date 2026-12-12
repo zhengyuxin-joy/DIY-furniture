@@ -109,9 +109,10 @@ export function buildDrawingChecks(
   });
 
   const isExample =
-    JSON.stringify(input.drawerHeights) ===
-      JSON.stringify(EXAMPLE_INPUT.drawerHeights) &&
-    input.drawerHeightMode === "manual";
+    input.length === EXAMPLE_INPUT.length &&
+    input.width === EXAMPLE_INPUT.width &&
+    input.height === EXAMPLE_INPUT.height &&
+    input.drawerCount === EXAMPLE_INPUT.drawerCount;
   if (isExample) {
     const stack = result.layout.resolvedDrawerHeights.reduce((a, b) => a + b, 0);
     const expectStack = 205 + 102.5 * 3;

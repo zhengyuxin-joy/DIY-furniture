@@ -11,7 +11,6 @@ import {
   calculateCabinet,
   computeDrawerHeights,
   EXAMPLE_INPUT,
-  fitDrawerHeightsProportional,
   type CabinetInput,
   type DrawerHeightMode,
 } from "@/lib/calculator";
@@ -59,18 +58,11 @@ const CabinetPreview3D = dynamic(
   },
 );
 
-function parseDrawerHeights(text: string): number[] {
-  return text
-    .split(/[,，\s]+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map(Number)
-    .filter((n) => !Number.isNaN(n) && n > 0);
-}
-
-function drawerHeightsToText(heights: number[]): string {
-  return heights.map((h) => String(h)).join(", ");
-}
+const MODE_LABEL: Record<DrawerHeightMode, string> = {
+  proportional: "底层加高（2:1）",
+  equal: "均分净高",
+  manual: "手动",
+};
 
 function downloadBlob(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -82,70 +74,52 @@ function downloadBlob(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-function finalizeInputFromDraft(
-  draft: CabinetInput,
-  drawerHeightText: string,
-): CabinetInput {
-  const mode = draft.drawerHeightMode;
-  if (mode === "manual") {
-    const parsed = parseDrawerHeights(drawerHeightText);
-    const base =
-      parsed.length > 0 ? parsed : draft.drawerHeights.length ? draft.drawerHeights : [100];
-    const drawerCount = base.length;
-    const available = availableDrawerStackHeight({
-      ...draft,
-      drawerCount,
-    });
-    const drawerHeights = fitDrawerHeightsProportional(base, available);
-    return { ...draft, drawerCount, drawerHeights };
-  }
+function finalizeInputFromDraft(draft: CabinetInput): CabinetInput {
   const drawerCount = Math.max(1, draft.drawerCount);
   const withCount = { ...draft, drawerCount };
   const drawerHeights = computeDrawerHeights(withCount);
   return { ...withCount, drawerHeights };
 }
 
+function inputsPending(a: CabinetInput, b: CabinetInput): boolean {
+  const keys: (keyof CabinetInput)[] = [
+    "length",
+    "width",
+    "height",
+    "drawerCount",
+    "drawerHeightMode",
+    "bottomDrawerWeight",
+    "slideThicknessPerSide",
+    "topGap",
+    "bottomGap",
+    "gapBetweenDrawers",
+    "casterHeight",
+    "hardwareSpare",
+  ];
+  return keys.some((k) => a[k] !== b[k]);
+}
+
 export function CalculatorApp() {
-  const [appliedInput, setAppliedInput] = useState<CabinetInput>(EXAMPLE_INPUT);
-  const [draftInput, setDraftInput] = useState<CabinetInput>(EXAMPLE_INPUT);
-  const [draftDrawerHeightText, setDraftDrawerHeightText] = useState(
-    drawerHeightsToText(EXAMPLE_INPUT.drawerHeights),
+  const [appliedInput, setAppliedInput] = useState<CabinetInput>(() =>
+    finalizeInputFromDraft(EXAMPLE_INPUT),
   );
+  const [draftInput, setDraftInput] = useState<CabinetInput>(EXAMPLE_INPUT);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
-  const pendingApply = useMemo(() => {
-    const next = finalizeInputFromDraft(draftInput, draftDrawerHeightText);
-    const keys: (keyof CabinetInput)[] = [
-      "length",
-      "width",
-      "height",
-      "drawerCount",
-      "drawerHeightMode",
-      "bottomDrawerWeight",
-      "drawerHeights",
-      "slideThicknessPerSide",
-      "topGap",
-      "bottomGap",
-      "gapBetweenDrawers",
-      "casterHeight",
-      "hardwareSpare",
-    ];
-    for (const k of keys) {
-      const a = appliedInput[k];
-      const b = next[k];
-      if (Array.isArray(a) && Array.isArray(b)) {
-        if (a.length !== b.length || a.some((v, i) => v !== b[i])) return true;
-      } else if (a !== b) return true;
-    }
-    return false;
-  }, [appliedInput, draftInput, draftDrawerHeightText]);
+  const draftFinal = useMemo(
+    () => finalizeInputFromDraft(draftInput),
+    [draftInput],
+  );
+
+  const pendingApply = useMemo(
+    () => inputsPending(appliedInput, draftFinal),
+    [appliedInput, draftFinal],
+  );
 
   const applyDraft = useCallback(() => {
-    const next = finalizeInputFromDraft(draftInput, draftDrawerHeightText);
-    setAppliedInput(next);
-    setDraftInput(next);
-    setDraftDrawerHeightText(drawerHeightsToText(next.drawerHeights));
-  }, [draftInput, draftDrawerHeightText]);
+    setAppliedInput(draftFinal);
+    setDraftInput(draftFinal);
+  }, [draftFinal]);
 
   const result = useMemo(
     () => calculateCabinet(appliedInput),
@@ -175,23 +149,14 @@ export function CalculatorApp() {
   };
 
   const loadExample = () => {
-    setAppliedInput(EXAMPLE_INPUT);
+    const next = finalizeInputFromDraft(EXAMPLE_INPUT);
+    setAppliedInput(next);
     setDraftInput(EXAMPLE_INPUT);
-    setDraftDrawerHeightText(drawerHeightsToText(EXAMPLE_INPUT.drawerHeights));
   };
 
-  const manualHeights = draftInput.drawerHeightMode === "manual";
   const { length: L, width: W, height: H } = appliedInput;
-
-  const previewNetHeight = useMemo(() => {
-    const n =
-      draftInput.drawerHeightMode === "manual"
-        ? parseDrawerHeights(draftDrawerHeightText).length ||
-          draftInput.drawerHeights.length ||
-          draftInput.drawerCount
-        : draftInput.drawerCount;
-    return availableDrawerStackHeight({ ...draftInput, drawerCount: n });
-  }, [draftInput, draftDrawerHeightText]);
+  const previewNetHeight = availableDrawerStackHeight(draftFinal);
+  const previewHeightsText = draftFinal.drawerHeights.join(" / ");
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
@@ -201,7 +166,7 @@ export function CalculatorApp() {
             铝型材抽屉柜
           </h1>
           <p className="text-sm text-muted-foreground">
-            修改尺寸后点「确定」，按净高规则重算图纸、3D 与采购单
+            只需改 L / W / H 与层数；层高自动算满净高，点确定更新图纸与采购单
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -244,8 +209,7 @@ export function CalculatorApp() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base">尺寸</CardTitle>
             <CardDescription>
-              mm · H 变动会按当前层高比例填满可分配净高（约 {previewNetHeight}{" "}
-              mm）
+              可分配净高约 {previewNetHeight} mm · 确定后生成各层外廓高
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -289,7 +253,7 @@ export function CalculatorApp() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">抽屉分配</Label>
+              <Label className="text-xs">抽屉层高</Label>
               <Select
                 value={draftInput.drawerHeightMode}
                 onValueChange={(v) =>
@@ -300,63 +264,49 @@ export function CalculatorApp() {
                 }
               >
                 <SelectTrigger className="h-9 w-full">
-                  <SelectValue />
+                  <SelectValue>
+                    {MODE_LABEL[draftInput.drawerHeightMode]}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="manual">
-                    手动层高（改 H 后按比例缩放）
-                  </SelectItem>
+                  <SelectItem value="proportional">底层加高（2:1）</SelectItem>
                   <SelectItem value="equal">均分净高</SelectItem>
-                  <SelectItem value="proportional">底层加高</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            {draftInput.drawerHeightMode !== "manual" && (
-              <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">层数</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={draftInput.drawerCount}
+                  onChange={(e) => setDraftNum("drawerCount", e.target.value)}
+                  className="h-9"
+                />
+              </div>
+              {draftInput.drawerHeightMode === "proportional" && (
                 <div className="space-y-1">
-                  <Label className="text-xs">层数</Label>
+                  <Label className="text-xs">底层权重</Label>
                   <Input
                     type="number"
-                    min={1}
-                    value={draftInput.drawerCount}
-                    onChange={(e) => setDraftNum("drawerCount", e.target.value)}
+                    step={0.1}
+                    value={draftInput.bottomDrawerWeight}
+                    onChange={(e) =>
+                      setDraftNum("bottomDrawerWeight", e.target.value)
+                    }
                     className="h-9"
                   />
                 </div>
-                {draftInput.drawerHeightMode === "proportional" && (
-                  <div className="space-y-1">
-                    <Label className="text-xs">底层权重</Label>
-                    <Input
-                      type="number"
-                      step={0.1}
-                      value={draftInput.bottomDrawerWeight}
-                      onChange={(e) =>
-                        setDraftNum("bottomDrawerWeight", e.target.value)
-                      }
-                      className="h-9"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <Label htmlFor="drawer-heights" className="text-xs">
-                各层外廓高（下→上）
-              </Label>
-              <Input
-                id="drawer-heights"
-                value={draftDrawerHeightText}
-                readOnly={!manualHeights}
-                onChange={(e) => setDraftDrawerHeightText(e.target.value)}
-                className={`font-mono text-sm ${!manualHeights ? "bg-muted" : ""}`}
-              />
-              {manualHeights && (
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  点确定后各层会按比例缩放到净高；若要均分或 2:1 底层加高请改上方模式。
-                </p>
               )}
+            </div>
+
+            <div className="rounded-md border bg-muted/40 px-3 py-2">
+              <p className="text-[11px] text-muted-foreground">
+                各层外廓高（下→上，自动生成）
+              </p>
+              <p className="font-mono text-sm tabular-nums">{previewHeightsText}</p>
             </div>
 
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>

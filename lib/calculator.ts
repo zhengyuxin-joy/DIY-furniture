@@ -144,7 +144,7 @@ export const EXAMPLE_INPUT: CabinetInput = {
   width: 340,
   height: 590,
   drawerCount: 4,
-  drawerHeightMode: "manual",
+  drawerHeightMode: "proportional",
   bottomDrawerWeight: 2,
   drawerHeights: [205, 102.5, 102.5, 102.5],
   slideThicknessPerSide: 13,
@@ -540,7 +540,6 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   const heightRemaining = H - heightBudget;
   /** 图纸示例：层间距 110 = 102.5+7.5，底层 212.5 = 205+7.5，剩余约 40mm 为机架横梁/型材占位 */
   const isDrawingExamplePreset =
-    drawerHeightMode === "manual" &&
     L === 520 &&
     W === 340 &&
     H === 590 &&
