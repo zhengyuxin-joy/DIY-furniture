@@ -79,7 +79,7 @@ export function buildDrawingChecks(
     title: "1515 三通与型材攻丝",
     status:
       cube?.quantity === count * 8 && handleM4 === count * 2 ? "ok" : "info",
-    detail: `三通 ${cube?.quantity ?? "?"}（8/抽，随件螺丝）· 竖向 ${count * 4} 根两端攻 M4 深 12mm · 拉手 M4 ×${handleM4}（另购）· 抽面 M5 过孔孔距 96。`,
+    detail: `三通 ${cube?.quantity ?? "?"}（8/抽，随件螺丝）· 竖向 ${count * 4} 根两端攻 M4 深 12mm · 拉手 M4 ×${handleM4}（另购）· 抽面 M5 过孔孔距 ${input.handleHoleSpacingMm} mm。`,
   });
 
   const panelLines = result.lines.filter((l) => l.category === "panel");

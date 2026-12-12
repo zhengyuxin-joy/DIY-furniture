@@ -82,8 +82,15 @@ export interface CabinetInput {
   bottomDrawerWeight: number;
   /** manual 模式使用；equal / proportional 时由算法生成 */
   drawerHeights: number[];
-  /** 单侧滑轨占用厚度 (mm)，内宽 300、抽屉宽 274 → 默认 13 */
+  /**
+   * 单侧滑轨留缝 (mm)：柜体净宽与抽屉外廓宽之差的一半。
+   * 按滑轨说明书「全长 / 安装间隙」填写，内宽 300、间隙 13 → 抽屉宽 274。
+   */
   slideThicknessPerSide: number;
+  /** 拉手两孔中心距 (mm)，抽面 1515 宽向型材 M5 过孔 */
+  handleHoleSpacingMm: number;
+  /** 拉手外形总长 (mm)，采购规格 */
+  handleLengthMm: number;
   topGap: number;
   bottomGap: number;
   gapBetweenDrawers: number;
@@ -148,6 +155,8 @@ export const EXAMPLE_INPUT: CabinetInput = {
   bottomDrawerWeight: 2,
   drawerHeights: [205, 102.5, 102.5, 102.5],
   slideThicknessPerSide: 13,
+  handleHoleSpacingMm: 96,
+  handleLengthMm: 106,
   topGap: 5,
   bottomGap: 10,
   gapBetweenDrawers: 7.5,
@@ -277,11 +286,21 @@ function aggregateLines(lines: BomLine[]): BomLine[] {
   return Array.from(map.values());
 }
 
+export type DrawerHardwareOpts = Pick<
+  CabinetInput,
+  "handleHoleSpacingMm" | "handleLengthMm"
+>;
+
 export function computeSingleDrawer(
   outerWidth: number,
   outerDepth: number,
   outerHeight: number,
+  hw: DrawerHardwareOpts = {
+    handleHoleSpacingMm: EXAMPLE_INPUT.handleHoleSpacingMm,
+    handleLengthMm: EXAMPLE_INPUT.handleLengthMm,
+  },
 ): BomLine[] {
+  const { handleHoleSpacingMm, handleLengthMm } = hw;
   const profW = outerWidth - 2 * CONNECTOR_MM;
   const profL = outerDepth - 2 * CONNECTOR_MM;
   const profH = outerHeight - 2 * CONNECTOR_MM;
@@ -304,7 +323,7 @@ export function computeSingleDrawer(
       spec: `${round1(profW)} mm`,
       quantity: 1,
       unit: "根",
-      note: "M5 过孔 ×2、孔距 96 mm（§13）",
+      note: `M5 过孔 ×2、孔距 ${handleHoleSpacingMm} mm（§13）`,
     },
     {
       category: "drawer",
@@ -340,7 +359,7 @@ export function computeSingleDrawer(
     {
       category: "hardware",
       name: "拉手",
-      spec: "106mm / 孔距 96mm",
+      spec: `${handleLengthMm}mm / 孔距 ${handleHoleSpacingMm}mm`,
       quantity: 1,
       unit: "个",
       note: "正面宽型材开 M5 孔装 M4 螺丝",
@@ -412,6 +431,8 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     drawerHeightMode,
     drawerHeights,
     slideThicknessPerSide,
+    handleHoleSpacingMm,
+    handleLengthMm,
     topGap,
     bottomGap,
     gapBetweenDrawers,
@@ -448,6 +469,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   const internalWidth = W - 2 * FRAME_PROFILE_MM;
   const drawerOuterWidth = internalWidth - 2 * slideThicknessPerSide;
   const drawerOuterDepth = L;
+  const drawerFaceProfW = drawerOuterWidth - 2 * CONNECTOR_MM;
 
   const cornerBrackets = 16;
   const railBrackets = 4 * Math.max(0, count - 1);
@@ -514,7 +536,10 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   const allDrawerLines: BomLine[] = [];
   for (let i = 0; i < count; i++) {
     const h = resolvedHeights[i];
-    const lines = computeSingleDrawer(drawerOuterWidth, drawerOuterDepth, h);
+    const lines = computeSingleDrawer(drawerOuterWidth, drawerOuterDepth, h, {
+      handleHoleSpacingMm,
+      handleLengthMm,
+    });
     for (const line of lines) {
       allDrawerLines.push({ ...line, quantity: line.quantity });
     }
@@ -571,7 +596,23 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   }
 
   if (drawerOuterWidth < 80) {
-    warnings.push("抽屉宽度过小，请检查外宽与滑轨单侧厚度。");
+    warnings.push("抽屉宽度过小，请检查外宽与滑轨单侧留缝。");
+  }
+  if (slideThicknessPerSide < 0) {
+    warnings.push("滑轨单侧留缝不能为负。");
+  }
+  if (handleHoleSpacingMm <= 0 || handleLengthMm <= 0) {
+    warnings.push("拉手孔距与总长须为正数。");
+  } else if (handleHoleSpacingMm > handleLengthMm) {
+    warnings.push(
+      `拉手孔距 ${handleHoleSpacingMm} mm 大于拉手总长 ${handleLengthMm} mm，请核对规格。`,
+    );
+  }
+  const minFaceMargin = 2 * CONNECTOR_MM;
+  if (handleHoleSpacingMm > drawerFaceProfW - minFaceMargin) {
+    warnings.push(
+      `孔距 ${handleHoleSpacingMm} mm 过大：抽面 1515 净长约 ${round1(drawerFaceProfW)} mm，开孔需距三通约 ${CONNECTOR_MM} mm。`,
+    );
   }
 
   const { drawerBottomY, railBottomY } = layoutDrawersAndRails(

@@ -42,6 +42,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ChevronDown } from "lucide-react";
+import {
+  SLIDE_CLEARANCE_PRESETS,
+  slidePresetIdForGap,
+} from "@/lib/slidePresets";
 
 const CabinetPreview3D = dynamic(
   () =>
@@ -88,6 +92,8 @@ function inputsPending(a: CabinetInput, b: CabinetInput): boolean {
     "drawerHeightMode",
     "bottomDrawerWeight",
     "slideThicknessPerSide",
+    "handleHoleSpacingMm",
+    "handleLengthMm",
     "topGap",
     "bottomGap",
     "gapBetweenDrawers",
@@ -155,6 +161,10 @@ export function CalculatorApp() {
   const { length: L, width: W, height: H } = appliedInput;
   const previewNetHeight = availableDrawerStackHeight(draftFinal);
   const previewHeightsText = draftFinal.drawerHeights.join(" / ");
+  const draftInternalW = draftInput.width - 40;
+  const draftDrawerOuterW =
+    draftInternalW - 2 * draftInput.slideThicknessPerSide;
+  const slidePresetId = slidePresetIdForGap(draftInput.slideThicknessPerSide);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
@@ -293,6 +303,81 @@ export function CalculatorApp() {
               <p className="font-mono text-sm tabular-nums">{previewHeightsText}</p>
             </div>
 
+            <div className="space-y-3 border-t pt-3">
+              <p className="text-xs font-medium">滑轨留缝</p>
+              <Select
+                value={slidePresetId}
+                onValueChange={(id) => {
+                  const preset = SLIDE_CLEARANCE_PRESETS.find((p) => p.id === id);
+                  if (preset?.gapPerSideMm != null) {
+                    setDraftInput((prev) => ({
+                      ...prev,
+                      slideThicknessPerSide: preset.gapPerSideMm!,
+                    }));
+                  }
+                }}
+              >
+                <SelectTrigger className="h-9 w-full text-xs">
+                  <SelectValue placeholder="滑轨规格" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SLIDE_CLEARANCE_PRESETS.map((p) => (
+                    <SelectItem key={p.id} value={p.id} className="text-xs">
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="space-y-1">
+                <Label className="text-xs">单侧留缝 (mm)</Label>
+                <Input
+                  type="number"
+                  step={0.1}
+                  value={draftInput.slideThicknessPerSide}
+                  onChange={(e) =>
+                    setDraftNum("slideThicknessPerSide", e.target.value)
+                  }
+                  className="h-9 font-mono"
+                />
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  按滑轨说明书填写：净宽 {draftInternalW} mm → 抽屉外宽约{" "}
+                  <span className="font-mono">{Math.round(draftDrawerOuterW)}</span>{" "}
+                  mm（两侧各留 {draftInput.slideThicknessPerSide} mm）
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium">拉手（抽面 1515 钻孔）</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">孔距</Label>
+                  <Input
+                    type="number"
+                    step={0.5}
+                    value={draftInput.handleHoleSpacingMm}
+                    onChange={(e) =>
+                      setDraftNum("handleHoleSpacingMm", e.target.value)
+                    }
+                    className="h-9 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">拉手总长</Label>
+                  <Input
+                    type="number"
+                    step={1}
+                    value={draftInput.handleLengthMm}
+                    onChange={(e) => setDraftNum("handleLengthMm", e.target.value)}
+                    className="h-9 font-mono"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                宽向抽面型材 M5 过孔 ×2、孔心距 = 孔距；采购单与型材加工表同步。
+              </p>
+            </div>
+
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
               <CollapsibleTrigger
                 className="flex w-full items-center justify-between rounded-md py-1 text-left text-xs text-muted-foreground hover:text-foreground"
@@ -304,17 +389,6 @@ export function CalculatorApp() {
               </CollapsibleTrigger>
               <CollapsibleContent className="grid gap-3 pt-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-xs">滑轨单侧厚</Label>
-                    <Input
-                      type="number"
-                      value={draftInput.slideThicknessPerSide}
-                      onChange={(e) =>
-                        setDraftNum("slideThicknessPerSide", e.target.value)
-                      }
-                      className="h-9"
-                    />
-                  </div>
                   <div className="space-y-1">
                     <Label className="text-xs">脚轮高</Label>
                     <Input

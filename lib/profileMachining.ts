@@ -32,6 +32,16 @@ export interface ProfileCutTableRow {
   cutNote?: string;
 }
 
+export function parseHandleHoleSpacingFromNote(note?: string): number | null {
+  if (!note) return null;
+  const m = note.match(/孔距\s*([\d.]+)\s*mm/);
+  return m ? Number(m[1]) : null;
+}
+
+export function formatHandleDrillDetail(holeSpacingMm: number): string {
+  return `M5 过孔 ×2，孔距 ${holeSpacingMm} mm（拉手 M4）`;
+}
+
 export function annotateProfileCutRow(
   row: ProfileCutRowInput,
 ): ProfileCutTableRow {
@@ -68,11 +78,13 @@ export function annotateProfileCutRow(
   }
 
   if (row.name.includes("宽向") && row.name.includes("抽面")) {
+    const spacing =
+      parseHandleHoleSpacingFromNote(row.note) ?? 96;
     return {
       ...base,
       stepRef: "§13",
       operation: "钻孔",
-      machiningDetail: "M5 过孔 ×2，孔距 96 mm（拉手 M4）",
+      machiningDetail: formatHandleDrillDetail(spacing),
       machiningSiteCount: row.quantity * 2,
     };
   }
@@ -90,7 +102,10 @@ export function buildProfileCutTable(
   });
 }
 
-export function buildProfileMachining(drawerCount: number): ProfileMachiningRow[] {
+export function buildProfileMachining(
+  drawerCount: number,
+  handleHoleSpacingMm = 96,
+): ProfileMachiningRow[] {
   const n = Math.max(1, drawerCount);
   return [
     {
@@ -115,7 +130,7 @@ export function buildProfileMachining(drawerCount: number): ProfileMachiningRow[
       series: "1515",
       profileName: "宽向型材（抽面）",
       operation: "钻孔",
-      detail: "M5 过孔 ×2，孔距 96 mm（拉手用 M4）",
+      detail: formatHandleDrillDetail(handleHoleSpacingMm),
       quantityBars: n,
       quantitySites: 2 * n,
       stepRef: "§13",

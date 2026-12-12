@@ -13,6 +13,9 @@ function DrawerFront1515Frame({
   y,
   outerW,
   outerH,
+  outerWmm,
+  handleLengthMm,
+  handleHoleSpacingMm,
   bar,
   hatch1515Id,
 }: {
@@ -20,6 +23,9 @@ function DrawerFront1515Frame({
   y: number;
   outerW: number;
   outerH: number;
+  outerWmm: number;
+  handleLengthMm: number;
+  handleHoleSpacingMm: number;
   bar: number;
   hatch1515Id: string;
 }) {
@@ -27,8 +33,10 @@ function DrawerFront1515Frame({
   const innerH = outerH - 2 * bar;
   const ix = x + bar;
   const iy = y + bar;
-  const handleW = outerW * 0.38;
+  const scale = outerWmm > 0 ? outerW / outerWmm : 1;
+  const handleW = Math.min(innerW * 0.92, handleLengthMm * scale);
   const handleH = Math.max(2.5, bar * 0.85);
+  const holeSpacingSvg = handleHoleSpacingMm * scale;
   const cube = Math.min(bar, bar * 1.05);
 
   const barProps = {
@@ -89,6 +97,12 @@ function DrawerFront1515Frame({
         stroke="#475569"
         strokeWidth={0.45}
       />
+      {holeSpacingSvg > 0 && holeSpacingSvg < innerW && (
+        <g stroke="#c2410c" strokeWidth={0.6} fill="#ea580c">
+          <circle cx={x + outerW / 2 - holeSpacingSvg / 2} cy={y + bar / 2} r={1.1} />
+          <circle cx={x + outerW / 2 + holeSpacingSvg / 2} cy={y + bar / 2} r={1.1} />
+        </g>
+      )}
     </g>
   );
 }
@@ -113,6 +127,8 @@ export function CabinetFrontDiagram({
     topGap,
     bottomGap,
     slideThicknessPerSide,
+    handleHoleSpacingMm,
+    handleLengthMm,
     casterHeight,
   } = input;
   const heights = result.layout.resolvedDrawerHeights;
@@ -350,6 +366,9 @@ export function CabinetFrontDiagram({
               y={y}
               outerW={g.drawerW}
               outerH={h}
+              outerWmm={outerW}
+              handleLengthMm={handleLengthMm}
+              handleHoleSpacingMm={handleHoleSpacingMm}
               bar={g.p15}
               hatch1515Id={hatch1515Id}
             />

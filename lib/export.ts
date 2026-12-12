@@ -143,6 +143,14 @@ export function cutListToCsv(
   const sections: (string | number)[][] = [
     ["铝型材切割单"],
     [`外廓 深×宽×高`, `${input.length}×${input.width}×${input.height} mm`],
+    [
+      `滑轨单侧留缝`,
+      `${input.slideThicknessPerSide} mm（抽屉外宽 ${result.drawer.outerWidth} mm）`,
+    ],
+    [
+      `拉手`,
+      `${input.handleLengthMm} mm / 孔距 ${input.handleHoleSpacingMm} mm`,
+    ],
     [],
     ["系列", "型材", "切长(mm)", "数量", "加工", "加工说明", "加工处数", "下料备注"],
     ...buildProfileCutTable(profiles).map((p) => [
