@@ -47,6 +47,8 @@ export const CONNECTOR_MM = 15;
 export const PANEL_INSET_LW_MM = 4;
 /** 高度方向：图纸清单为 72.5→76.5，总加 4 而非 +8 */
 export const PANEL_HEIGHT_EXTRA_MM = 4;
+/** 底板四角缺口边长（与清单备注一致） */
+export const PANEL_CORNER_NOTCH_MM = 4;
 
 /** 抽屉外廓高度从下到上排列 */
 export type DrawerHeightMode = "manual" | "equal" | "proportional";

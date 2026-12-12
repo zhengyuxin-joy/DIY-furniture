@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { BomOverview } from "@/components/BomOverview";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
+import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
 import { CutListOverview } from "@/components/CutListOverview";
 import {
   calculateCabinet,
@@ -472,6 +473,7 @@ export function CalculatorApp() {
             </CardHeader>
             <CardContent>
               <CutListOverview profiles={profileCuts} panels={panelCuts} />
+              <AcrylicPanelsDiagram panels={panelCuts} />
             </CardContent>
           </Card>
         </TabsContent>
