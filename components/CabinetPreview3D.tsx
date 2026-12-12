@@ -383,21 +383,31 @@ function DrawerHandle({
   outerH,
   centerY,
   outerD,
+  handleLengthMm,
 }: {
   outerW: number;
   outerH: number;
   centerY: number;
   outerD: number;
+  handleLengthMm: number;
 }) {
-  const hz = outerD / 2 - DRAWER_PROFILE_MM / 2;
-  const hyTop = outerH / 2 - DRAWER_PROFILE_MM * 0.35;
+  const barLen = Math.min(
+    handleLengthMm,
+    outerW - 2 * DRAWER_PROFILE_MM,
+  );
+  const yTop = centerY + outerH / 2 - DRAWER_PROFILE_MM * 0.55;
+  const zFront = outerD / 2 + 3;
   return (
-    <mesh
-      position={[0, (centerY + hyTop) / 1000, (hz + 0.004)]}
-      rotation={[Math.PI / 2, 0, 0]}
-    >
-      <capsuleGeometry args={[0.006, Math.min(outerW * 0.32, 90) / 1000, 4, 8]} />
-      <meshStandardMaterial color="#94a3b8" metalness={0.55} roughness={0.35} />
+    <mesh position={[0, yTop / 1000, zFront / 1000]}>
+      <boxGeometry args={[barLen / 1000, 0.014, 0.022]} />
+      <meshStandardMaterial
+        color="#cbd5e1"
+        metalness={0.65}
+        roughness={0.28}
+        emissive="#64748b"
+        emissiveIntensity={0.25}
+      />
+      <Edges color="#f8fafc" threshold={15} />
     </mesh>
   );
 }
@@ -502,8 +512,14 @@ function tnutZsAlongRail(lengthMm: number, count: number): number[] {
 
 function CabinetScene({ input }: { input: CabinetInput }) {
   const result = useMemo(() => calculateCabinet(input), [input]);
-  const { length: L, width: W, height: H, casterHeight, slideThicknessPerSide } =
-    input;
+  const {
+    length: L,
+    width: W,
+    height: H,
+    casterHeight,
+    slideThicknessPerSide,
+    handleLengthMm,
+  } = input;
   const drawerHeights = result.layout.resolvedDrawerHeights;
   const drawerBottoms = result.layout.drawerBottomsFromBottom;
   const railBottoms = result.layout.railHeightsFromBottom;
@@ -534,6 +550,7 @@ function CabinetScene({ input }: { input: CabinetInput }) {
           outerH={dh}
           centerY={centerY}
           outerD={drawerD}
+          handleLengthMm={handleLengthMm}
         />
         <SideMountSlideRails
           side={-1}
@@ -717,7 +734,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        橙=内置角槽（立柱内壁与横梁阴角）· 绿=滑块螺母 · 灰=侧装滑轨 · 红=托梁
+        浅灰横条=拉手 · 橙=内置角槽 · 绿=滑块螺母 · 灰=侧装滑轨 · 红=托梁
       </p>
     </div>
   );

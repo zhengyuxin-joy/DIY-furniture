@@ -140,7 +140,7 @@ export function CabinetFrontDiagram({
     const padL = 78;
     const padR = 70;
     /** 顶宽标注（滑轨 13 + 抽屉 274）在 fy 之上约 30px，需留足上裕量 */
-    const padT = 56;
+    const padT = 78;
     const padB = 48;
     const s = 360 / H;
     const frameW = W * s;
@@ -148,6 +148,7 @@ export function CabinetFrontDiagram({
     const slide = slideThicknessPerSide * s;
     const drawerW = outerW * s;
     const innerW = frameW - 2 * p;
+    const internalWidthMm = W - 2 * FRAME_PROFILE_MM;
     const fx = padL;
     const fy = padT;
     const totalH = H * s;
@@ -172,6 +173,7 @@ export function CabinetFrontDiagram({
       frameW,
       p,
       innerW,
+      internalWidthMm,
       drawerW,
       slide,
       totalH,
@@ -195,6 +197,30 @@ export function CabinetFrontDiagram({
     heights,
     drawerBottoms,
   ]);
+
+  const dimH = (
+    y: number,
+    xLo: number,
+    xHi: number,
+    label: string,
+    key: string,
+  ) => (
+    <g key={key} className="font-mono text-[10px] fill-foreground">
+      <line
+        x1={xLo}
+        y1={y}
+        x2={xHi}
+        y2={y}
+        stroke="currentColor"
+        strokeWidth={0.75}
+        markerStart={`url(#${arrowId})`}
+        markerEnd={`url(#${arrowId})`}
+      />
+      <text x={(xLo + xHi) / 2} y={y - 4} textAnchor="middle">
+        {label}
+      </text>
+    </g>
+  );
 
   const dimV = (
     x: number,
@@ -456,45 +482,57 @@ export function CabinetFrontDiagram({
             "dim-top-pitch",
           )}
 
-        {/* 上：13 + 274 */}
+        {/* 上：机架外宽 W → 内净宽 W−40 → 留缝 + 抽屉外廓 */}
+        {dimH(
+          g.fy - 58,
+          g.fx,
+          g.fx + g.frameW,
+          `外宽 ${fmt(W)}`,
+          "dim-outer-w",
+        )}
+        {dimH(
+          g.fy - 44,
+          g.fx + g.p,
+          g.fx + g.frameW - g.p,
+          `内净宽 ${fmt(g.internalWidthMm)}`,
+          "dim-inner-w",
+        )}
         <g className="font-mono text-[10px] fill-foreground">
           <text
             x={g.fx + g.p + g.slide / 2}
-            y={g.fy - 18}
+            y={g.fy - 26}
             textAnchor="middle"
           >
             {fmt(slideThicknessPerSide)}
           </text>
           <line
             x1={g.fx + g.p}
-            y1={g.fy - 12}
+            y1={g.fy - 20}
             x2={g.fx + g.p + g.slide}
-            y2={g.fy - 12}
+            y2={g.fy - 20}
             stroke="currentColor"
             strokeWidth={0.7}
           />
           <line
-            x1={g.drawerLeft}
-            y1={g.fy - 26}
-            x2={g.drawerLeft + g.drawerW}
-            y2={g.fy - 26}
+            x1={g.fx + g.frameW - g.p - g.slide}
+            y1={g.fy - 20}
+            x2={g.fx + g.frameW - g.p}
+            y2={g.fy - 20}
             stroke="currentColor"
-            strokeWidth={0.8}
-            markerStart={`url(#${arrowId})`}
-            markerEnd={`url(#${arrowId})`}
+            strokeWidth={0.7}
           />
-          <text
-            x={g.drawerLeft + g.drawerW / 2}
-            y={g.fy - 30}
-            textAnchor="middle"
-          >
-            {fmt(outerW)}
-          </text>
+          {dimH(
+            g.fy - 14,
+            g.drawerLeft,
+            g.drawerLeft + g.drawerW,
+            `抽屉外廓 ${fmt(outerW)}`,
+            "dim-drawer-w",
+          )}
         </g>
       </svg>
       <figcaption className="text-center text-xs text-muted-foreground">
-        正视：浅蓝前板为入槽后的外观（四角切角卡进型材槽内，立面不画出）·
-        切角见「亚克力切割图」· 斜线=1515 · 红=托梁 2020
+        内净宽 = W−两侧立柱 20×2；抽屉外廓 = 内净宽−滑轨两侧留缝（非再减 20）。
+        浅蓝=抽面板 · 斜线=1515 · 红=托梁 2020
       </figcaption>
     </figure>
   );
