@@ -3,6 +3,7 @@ import {
   calculateCabinet,
   computeDrawerHeights,
   computeSingleDrawer,
+  fitDrawerHeightsProportional,
   EXAMPLE_INPUT,
   layoutDrawersAndRails,
   matchesExampleBom,
@@ -37,6 +38,21 @@ const tallHeights = computeDrawerHeights({
 assert(
   Math.abs(tallHeights.reduce((s, h) => s + h, 0) - tallAvail) < 0.05,
   "proportional heights fill available when H grows",
+);
+
+const tallManualInput = { ...EXAMPLE_INPUT, height: 700 };
+const tallManualAvail = availableDrawerStackHeight(tallManualInput);
+const fittedManual = fitDrawerHeightsProportional(
+  EXAMPLE_INPUT.drawerHeights,
+  tallManualAvail,
+);
+assert(
+  Math.abs(fittedManual.reduce((s, h) => s + h, 0) - tallManualAvail) < 0.05,
+  "manual preset scales to fill net height when H changes",
+);
+assert(
+  Math.abs(fittedManual[0] / fittedManual[1]! - 2) < 0.15,
+  "manual scale keeps bottom:upper ratio ~2:1",
 );
 
 const result = calculateCabinet(EXAMPLE_INPUT);

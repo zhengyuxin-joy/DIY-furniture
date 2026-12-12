@@ -239,6 +239,30 @@ export function computeDrawerHeights(input: CabinetInput): number[] {
   return absorbHeightRounding(heights, available);
 }
 
+/**
+ * 手动层高在改 H / 间隙 / 层数后：按当前各层比例缩放到可分配净高（从下到上）。
+ */
+export function fitDrawerHeightsProportional(
+  heightsFromBottom: number[],
+  availableMm: number,
+): number[] {
+  if (heightsFromBottom.length === 0) return heightsFromBottom;
+  if (availableMm <= 0) {
+    return heightsFromBottom.map(() => 1);
+  }
+  const sum = heightsFromBottom.reduce((s, h) => s + h, 0);
+  if (sum <= 0) {
+    const n = heightsFromBottom.length;
+    return absorbHeightRounding(
+      Array(n).fill(round1(availableMm / n)),
+      availableMm,
+    );
+  }
+  const scale = availableMm / sum;
+  const scaled = heightsFromBottom.map((h) => round1(h * scale));
+  return absorbHeightRounding(scaled, availableMm);
+}
+
 function aggregateLines(lines: BomLine[]): BomLine[] {
   const map = new Map<string, BomLine>();
   for (const line of lines) {
