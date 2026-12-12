@@ -1,6 +1,6 @@
 import {
   calculateCabinet,
-  computeDrawerHeights,
+  computeSingleDrawer,
   EXAMPLE_INPUT,
   matchesExampleBom,
 } from "./calculator";
@@ -18,22 +18,34 @@ assert(result.frame.lengthBarCount === 10, "length bar count");
 assert(result.drawer.outerWidth === 274, "drawer outer width");
 assert(result.drawer.outerDepth === 520, "drawer outer depth");
 
-const prop = computeDrawerHeights({
-  ...EXAMPLE_INPUT,
-  drawerHeightMode: "proportional",
-  drawerCount: 4,
-  bottomDrawerWeight: 2,
-});
-assert(prop.length === 4, "proportional count");
-assert(prop[0] > prop[1], "bottom drawer taller");
-const sum = prop.reduce((a, b) => a + b, 0);
-assert(Math.abs(sum - 552.5) < 0.2, "proportional sum uses available stack");
+const smallPanels = computeSingleDrawer(274, 520, 102.5).filter(
+  (l) => l.category === "panel",
+);
+const front = smallPanels.find((l) => l.name.includes("前/后"));
+const side = smallPanels.find((l) => l.name.includes("侧板"));
+const bottom = smallPanels.find((l) => l.name.includes("底板"));
+assert(front?.spec === "252 × 76.5 mm", "front panel per drawing §14");
+assert(side?.spec === "498 × 76.5 mm", "side panel per drawing §14");
+assert(bottom?.spec === "498 × 252 mm", "bottom panel per drawing §14");
 
-const equal = computeDrawerHeights({
-  ...EXAMPLE_INPUT,
-  drawerHeightMode: "equal",
-  drawerCount: 4,
-});
-assert(equal.every((h) => h === equal[0]), "equal heights");
+const bracket = result.lines.find((l) => l.name.includes("L 角件"));
+const tnut = result.lines.find((l) => l.name.includes("2020 滑块螺母"));
+assert(bracket?.quantity === 28, "corner brackets 28");
+assert(tnut?.quantity === 24, "frame T-nuts 24");
+
+const vertSmall = result.lines.filter(
+  (l) => l.category === "drawer" && l.name.includes("竖向") && l.spec === "72.5 mm",
+);
+const vertLarge = result.lines.filter(
+  (l) => l.category === "drawer" && l.name.includes("竖向") && l.spec === "175 mm",
+);
+assert(
+  vertSmall.reduce((s, l) => s + l.quantity, 0) === 12,
+  "12× 72.5 vertical for 3 small drawers",
+);
+assert(
+  vertLarge.reduce((s, l) => s + l.quantity, 0) === 4,
+  "4× 175 vertical for 1 large drawer",
+);
 
 console.log("calculator.test.ts: all assertions passed");

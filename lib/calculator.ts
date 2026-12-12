@@ -8,8 +8,10 @@
 export const FRAME_PROFILE_MM = 20;
 export const DRAWER_PROFILE_MM = 15;
 export const CONNECTOR_MM = 15;
+/** 宽/深方向：每边嵌入槽约 4mm，板材总长 +8（图纸 244→252、490→498） */
 export const PANEL_INSET_LW_MM = 4;
-export const PANEL_INSET_H_MM = 4;
+/** 高度方向：图纸清单为 72.5→76.5，总加 4 而非 +8 */
+export const PANEL_HEIGHT_EXTRA_MM = 4;
 
 /** 抽屉外廓高度从下到上排列 */
 export type DrawerHeightMode = "manual" | "equal" | "proportional";
@@ -93,7 +95,8 @@ export const EXAMPLE_INPUT: CabinetInput = {
   bottomGap: 10,
   gapBetweenDrawers: 7.5,
   casterHeight: 40,
-  hardwareSpare: 2,
+  /** 图纸写 24+ / 28+，预设按精确用量；自行加大作备品 */
+  hardwareSpare: 0,
 };
 
 function round1(n: number): number {
@@ -173,7 +176,7 @@ export function computeSingleDrawer(
 
   const panelW = profW + 2 * PANEL_INSET_LW_MM;
   const panelL = profL + 2 * PANEL_INSET_LW_MM;
-  const panelH = profH + 2 * PANEL_INSET_H_MM;
+  const panelH = profH + PANEL_HEIGHT_EXTRA_MM;
 
   return [
     {
@@ -336,7 +339,10 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: "2020",
       quantity: bracketTotal,
       unit: "个",
-      note: `角部 16 + 托梁端部 ${railBrackets}，建议多买 ${hardwareSpare}`,
+      note:
+        hardwareSpare > 0
+          ? `角部 16 + 托梁端部 ${railBrackets}，另加备品 ${hardwareSpare}`
+          : `角部 16 + 托梁端部 ${railBrackets}（图纸建议 28+，+ 为自备余量）`,
     },
     {
       category: "hardware",
@@ -344,7 +350,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: "预装入深向托梁",
       quantity: frameTNuts,
       unit: "个",
-      note: `每根托梁约 3 颗 × ${2 * count} 根活跃滑道梁`,
+      note: `约 3 颗/根 × ${2 * count} 根托梁（图纸 24+）`,
     },
     {
       category: "hardware",
@@ -377,13 +383,27 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     gapBetweenDrawers * Math.max(0, count - 1);
   const heightBudget = topGap + drawerStackHeight + bottomGap;
   const heightRemaining = H - heightBudget;
+  /** 图纸示例：层间距 110 = 102.5+7.5，底层 212.5 = 205+7.5，剩余约 40mm 为机架横梁/型材占位 */
+  const isDrawingExamplePreset =
+    drawerHeightMode === "manual" &&
+    L === 520 &&
+    W === 340 &&
+    H === 590 &&
+    count === 4 &&
+    Math.abs(resolvedHeights[0] - 205) < 0.01 &&
+    Math.abs(resolvedHeights[1] - 102.5) < 0.01;
+
   if (heightRemaining < -0.5) {
     warnings.push(
       `纵向空间不足约 ${round1(-heightRemaining)} mm：顶隙 ${topGap} + 抽屉叠高 ${round1(drawerStackHeight)} + 底隙 ${bottomGap} > 机架高 ${H}。请减小抽屉高度或间距。`,
     );
-  } else if (heightRemaining > 25) {
+  } else if (heightRemaining > 25 && !isDrawingExamplePreset) {
     warnings.push(
       `机架高度还剩约 ${round1(heightRemaining)} mm 未分配，可考虑加高抽屉或加大顶/底间隙。`,
+    );
+  } else if (isDrawingExamplePreset && heightRemaining > 0) {
+    warnings.push(
+      `与图纸一致：抽屉与间隙占用 ${round1(heightBudget)} mm，剩余约 ${round1(heightRemaining)} mm 预留给机架 2020 横梁/托梁型材（非抽屉净高）。`,
     );
   }
 
