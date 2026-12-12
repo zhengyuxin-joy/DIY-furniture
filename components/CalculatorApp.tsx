@@ -10,7 +10,6 @@ import {
   calculateCabinet,
   computeDrawerHeights,
   EXAMPLE_INPUT,
-  type BomLine,
   type CabinetInput,
   type DrawerHeightMode,
 } from "@/lib/calculator";
@@ -21,8 +20,6 @@ import {
   buildProfileCutTable,
   cutListToCsv,
 } from "@/lib/export";
-import { categoryLabel } from "@/lib/labels";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -45,8 +42,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChevronDown } from "lucide-react";
 
 const CabinetPreview3D = dynamic(
@@ -61,12 +56,6 @@ const CabinetPreview3D = dynamic(
     ),
   },
 );
-
-const modeLabel: Record<DrawerHeightMode, string> = {
-  manual: "图纸 / 手动",
-  equal: "均分净高",
-  proportional: "底层加高",
-};
 
 function parseDrawerHeights(text: string): number[] {
   return text
@@ -85,48 +74,6 @@ function downloadBlob(filename: string, content: string, mime: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function bomToText(
-  input: CabinetInput,
-  lines: BomLine[],
-  warnings: string[],
-): string {
-  const header = [
-    "铝型材抽屉柜物料清单",
-    `外廓（深×宽×高）: ${input.length} × ${input.width} × ${input.height} mm`,
-    "",
-  ];
-  const body = lines.map(
-    (l) =>
-      `[${categoryLabel[l.category]}] ${l.name}\t${l.spec}\t×${l.quantity}${l.unit}`,
-  );
-  const warn = warnings.length ? ["", ...warnings.map((w) => `- ${w}`)] : [];
-  return [...header, ...body, ...warn].join("\n");
-}
-
-function Stat({
-  label,
-  value,
-  unit = "mm",
-}: {
-  label: string;
-  value: string | number;
-  unit?: string;
-}) {
-  return (
-    <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums tracking-tight">
-        {value}
-        <span className="ml-1 text-sm font-normal text-muted-foreground">
-          {unit}
-        </span>
-      </p>
-    </div>
-  );
 }
 
 export function CalculatorApp() {
@@ -206,19 +153,33 @@ export function CalculatorApp() {
   const { length: L, width: W, height: H } = input;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            铝型材抽屉柜 · 算料
+          <h1 className="text-xl font-semibold tracking-tight">
+            铝型材抽屉柜
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            改尺寸 → 左侧看剖面与 3D → 下方清单 / 切割单
+          <p className="text-sm text-muted-foreground">
+            输入尺寸后自动生成加工图纸、3D 与采购单
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={loadExample}>
-            图纸预设 520×340×590
+          <Button type="button" variant="secondary" size="sm" onClick={loadExample}>
+            恢复图纸预设
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={() =>
+              downloadBlob(
+                "cabinet-purchase.csv",
+                cutListToCsv(mergedInput, result),
+                "text/csv;charset=utf-8",
+              )
+            }
+          >
+            导出采购单 CSV
           </Button>
           <Button
             type="button"
@@ -226,44 +187,22 @@ export function CalculatorApp() {
             size="sm"
             onClick={() =>
               downloadBlob(
-                "cabinet-cut-list.csv",
-                cutListToCsv(mergedInput, result),
+                "cabinet-bom.csv",
+                bomToCsv(mergedInput, result),
                 "text/csv;charset=utf-8",
               )
             }
           >
-            导出切割单
+            导出完整 BOM
           </Button>
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label="深度 L（抽拉方向）" value={L} />
-        <Stat label="宽度 W" value={W} />
-        <Stat label="机架高度 H" value={H} />
-        <Stat
-          label="含脚轮总高"
-          value={result.layout.totalHeightWithCasters}
-        />
-        <Stat
-          label="抽屉可分配净高"
-          value={result.layout.availableDrawerOuterMm}
-        />
-        <Stat
-          label="外廓高合计"
-          value={result.layout.drawerOuterSumMm}
-        />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        净高 = H − 顶/底隙 − 层间距 − 顶底框 40mm；「底层加高 / 均分」改 H
-        会自动按同一留缝逻辑重算；「图纸 / 手动」改 H 需自调各层高度。
-      </p>
-
-      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[300px_1fr]">
         <Card className="h-fit xl:sticky xl:top-4">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">尺寸输入</CardTitle>
-            <CardDescription>单位 mm</CardDescription>
+            <CardTitle className="text-base">尺寸</CardTitle>
+            <CardDescription>mm · 改任意项即重算下方全部结果</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid grid-cols-3 gap-2">
@@ -401,11 +340,6 @@ export function CalculatorApp() {
                     />
                   </div>
                 </div>
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  示范：滑轨固定在抽屉底部 1515 型材上；抽屉底 1515 与托梁 2020{" "}
-                  中心线对齐（非整盒摞在梁上）。底隙 {input.bottomGap}
-                  mm 在底框 2020 之上，最下层托梁下沿 = 20 + 底隙。
-                </p>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
                     <Label className="text-xs">顶隙</Label>
@@ -440,114 +374,91 @@ export function CalculatorApp() {
               </CollapsibleContent>
             </Collapsible>
 
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <Badge variant="outline">{modeLabel[result.layout.drawerHeightMode]}</Badge>
-              <Badge variant="secondary">抽屉 {result.drawer.outerWidth}×{result.drawer.outerDepth}</Badge>
-            </div>
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">正面剖面</CardTitle>
-              <CardDescription>与图纸一样从下往上看层高</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CabinetFrontDiagram input={mergedInput} result={result} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">3D 示意</CardTitle>
-              <CardDescription>拖拽旋转</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CabinetPreview3D input={mergedInput} />
-            </CardContent>
-          </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          {result.warnings.length > 0 && (
+            <Card className="border-amber-500/30 bg-amber-500/5">
+              <CardContent className="py-3 text-sm text-amber-950 dark:text-amber-100">
+                {result.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold">加工图纸</h2>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">正面剖面</CardTitle>
+                  <CardDescription>
+                    {L}×{W}×{H} mm · 抽屉外廓{" "}
+                    {result.layout.resolvedDrawerHeights.join(" / ")}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <CabinetFrontDiagram input={mergedInput} result={result} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">3D 模型</CardTitle>
+                  <CardDescription>拖拽旋转 · 随尺寸实时更新</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <CabinetPreview3D input={mergedInput} />
+                </CardContent>
+              </Card>
+            </div>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">亚克力切割图</CardTitle>
+                <CardDescription>四角切角与下料尺寸</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AcrylicPanelsDiagram panels={panelCuts} />
+              </CardContent>
+            </Card>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold">采购单</h2>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">型材 · 亚克力 · 五金</CardTitle>
+                <CardDescription>
+                  深×宽×高 {L}×{W}×{H} mm · 含脚轮总高{" "}
+                  {result.layout.totalHeightWithCasters} mm
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CutListOverview
+                  profileTable={profileTable}
+                  panels={panelCuts}
+                  hardware={hardwareLines}
+                />
+              </CardContent>
+            </Card>
+          </section>
+
+          <Collapsible>
+            <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+              <ChevronDown className="size-4" />
+              完整物料分类（备查）
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-3">
+              <Card>
+                <CardContent className="pt-6">
+                  <BomOverview lines={result.lines} />
+                </CardContent>
+              </Card>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       </div>
-
-      {result.warnings.length > 0 && (
-        <Card className="border-amber-500/30 bg-amber-500/5">
-          <CardContent className="py-3 text-sm text-amber-950 dark:text-amber-100">
-            {result.warnings.map((w) => (
-              <p key={w}>{w}</p>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      <Tabs defaultValue="cut" className="w-full">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="cut">切割单（采购用）</TabsTrigger>
-          <TabsTrigger value="bom">完整 BOM</TabsTrigger>
-        </TabsList>
-        <TabsContent value="cut" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">下料一览</CardTitle>
-              <CardDescription>
-                同长度已合并；数字可直接抄到淘宝 / 锯料单
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CutListOverview
-                profileTable={profileTable}
-                panels={panelCuts}
-                hardware={hardwareLines}
-              />
-              <div className="mt-8 border-t pt-6">
-                <AcrylicPanelsDiagram panels={panelCuts} />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="bom" className="mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
-              <div>
-                <CardTitle className="text-base">物料分类</CardTitle>
-                <CardDescription>点击展开各类明细</CardDescription>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    downloadBlob(
-                      "cabinet-bom.csv",
-                      bomToCsv(mergedInput, result),
-                      "text/csv;charset=utf-8",
-                    )
-                  }
-                >
-                  CSV
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    downloadBlob(
-                      "cabinet-bom.txt",
-                      bomToText(mergedInput, result.lines, result.warnings),
-                      "text/plain;charset=utf-8",
-                    )
-                  }
-                >
-                  TXT
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <BomOverview lines={result.lines} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
