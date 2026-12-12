@@ -39,13 +39,13 @@ const layout = layoutDrawersAndRails(
   10,
   7.5,
 );
-assert(layout.railBottomY[0] === 30, "first rail above bottom frame (20+10)");
+assert(layout.railBottomY[0] === 10, "first rail at bottom gap (no bottom chord)");
 assert(
-  layout.drawerBottomY[0] === 32.5,
-  "1515/2020 centerline align (30 + (20-15)/2)",
+  layout.drawerBottomY[0] === 12.5,
+  "1515/2020 centerline align at bottom gap",
 );
 assert(
-  result.layout.railHeightsFromBottom[0] === 30,
+  result.layout.railHeightsFromBottom[0] === 10,
   "layout exported to result",
 );
 

@@ -382,7 +382,7 @@ export function CalculatorApp() {
                 <p className="text-[11px] leading-snug text-muted-foreground">
                   示范：滑轨固定在抽屉底部 1515 型材上；抽屉底 1515 与托梁 2020{" "}
                   中心线对齐（非整盒摞在梁上）。底隙 {input.bottomGap}
-                  mm 在底框 20mm 之上，托梁下沿 = 20 + 底隙。
+                  mm（机架底部无横向底梁，立柱直连脚轮），托梁下沿 = 底隙。
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">

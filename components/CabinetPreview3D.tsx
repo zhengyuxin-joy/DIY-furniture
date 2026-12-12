@@ -10,6 +10,8 @@ import {
   CONNECTOR_MM,
   DRAWER_PROFILE_MM,
   FRAME_PROFILE_MM,
+  PANEL_HEIGHT_EXTRA_MM,
+  PANEL_INSET_LW_MM,
 } from "@/lib/calculator";
 
 function ProfileBox({
@@ -38,6 +40,41 @@ function ProfileBox({
       <boxGeometry args={meshSize} />
       <meshStandardMaterial color={color} metalness={0.55} roughness={0.32} />
       <Edges color={edgeColor} threshold={12} />
+    </mesh>
+  );
+}
+
+const PANEL_THICK_MM = 5;
+
+function AcrylicPanel({
+  size,
+  position,
+}: {
+  size: [number, number, number];
+  position: [number, number, number];
+}) {
+  const meshSize: [number, number, number] = [
+    size[0] / 1000,
+    size[1] / 1000,
+    size[2] / 1000,
+  ];
+  const meshPos: [number, number, number] = [
+    position[0] / 1000,
+    position[1] / 1000,
+    position[2] / 1000,
+  ];
+  return (
+    <mesh position={meshPos}>
+      <boxGeometry args={meshSize} />
+      <meshPhysicalMaterial
+        color="#7dd3fc"
+        transmission={0.55}
+        thickness={0.004}
+        roughness={0.15}
+        metalness={0}
+        transparent
+        opacity={0.42}
+      />
     </mesh>
   );
 }
@@ -101,6 +138,11 @@ function Drawer1515Frame({
   const profW = outerW - 2 * CONNECTOR_MM;
   const profL = outerD - 2 * CONNECTOR_MM;
   const profH = outerH - 2 * CONNECTOR_MM;
+  const panelW = profW + 2 * PANEL_INSET_LW_MM;
+  const panelL = profL + 2 * PANEL_INSET_LW_MM;
+  const panelH = profH + PANEL_HEIGHT_EXTRA_MM;
+  const pt = PANEL_THICK_MM;
+  const inset = PANEL_INSET_LW_MM;
 
   const hx = outerW / 2 - p / 2;
   const hz = outerD / 2 - p / 2;
@@ -151,6 +193,28 @@ function Drawer1515Frame({
       ).map(([x, y, z], i) => (
         <ProfileBox key={`dc-${i}`} size={[p, p, p]} position={[x, y, z]} color={corner} edgeColor={edge} />
       ))}
+
+      {/* 5mm 亚克力（图纸尺寸，插在型材槽内） */}
+      <AcrylicPanel
+        size={[panelW, panelH, pt]}
+        position={[0, 0, hz - inset]}
+      />
+      <AcrylicPanel
+        size={[panelW, panelH, pt]}
+        position={[0, 0, -hz + inset]}
+      />
+      <AcrylicPanel
+        size={[pt, panelH, panelL]}
+        position={[hx - inset, 0, 0]}
+      />
+      <AcrylicPanel
+        size={[pt, panelH, panelL]}
+        position={[-hx + inset, 0, 0]}
+      />
+      <AcrylicPanel
+        size={[panelW, pt, panelL]}
+        position={[0, hyBot + p / 2 + pt / 2, 0]}
+      />
     </group>
   );
 }
@@ -159,10 +223,12 @@ function WireFrame({
   width,
   height,
   depth,
+  openBottom = true,
 }: {
   width: number;
   height: number;
   depth: number;
+  openBottom?: boolean;
 }) {
   const w = width / 1000;
   const h = height / 1000;
@@ -179,14 +245,14 @@ function WireFrame({
       new THREE.Vector3(-w / 2, h, d / 2),
     ];
     const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
+      ...(openBottom ? [] : [[0, 1], [1, 2], [2, 3], [3, 0]]),
       [4, 5], [5, 6], [6, 7], [7, 4],
       [0, 4], [1, 5], [2, 6], [3, 7],
-    ];
+    ] as [number, number][];
     const segs: THREE.Vector3[] = [];
     for (const [a, b] of edges) segs.push(corners[a], corners[b]);
     return segs;
-  }, [w, h, d]);
+  }, [w, h, d, openBottom]);
 
   return (
     <Line points={points} color="#64748b" lineWidth={1} segments transparent opacity={0.9} />
@@ -255,18 +321,15 @@ function CabinetScene({ input }: { input: CabinetInput }) {
 
   return (
     <group>
-      <WireFrame width={W} height={H} depth={L} />
+      <WireFrame width={W} height={H} depth={L} openBottom />
       {[[-vertX, -vertZ], [vertX, -vertZ], [vertX, vertZ], [-vertX, vertZ]].map(([x, z], i) => (
         <ProfileBox key={`vert-${i}`} size={[p, H, p]} position={[x, H / 2, z]} color="#94a3b8" />
       ))}
+      {/* 仅顶框横梁；底部无横向底框（立柱直连脚轮） */}
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, H - p / 2, -vertZ]} color="#cbd5e1" />
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, H - p / 2, vertZ]} color="#cbd5e1" />
-      <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, -vertZ]} color="#cbd5e1" />
-      <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, H - p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, H - p / 2, 0]} color="#cbd5e1" />
-      <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, p / 2, 0]} color="#cbd5e1" />
-      <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, p / 2, 0]} color="#cbd5e1" />
       {railMeshes}
       {slideMeshes}
       {drawerMeshes}
@@ -286,7 +349,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         <OrbitControls makeDefault target={[0, input.height / 2000, 0]} />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        黄=滑轨 · 红=2020托梁 · 灰蓝=1515抽屉；底1515与托梁中心线对齐
+        机架底敞口无底梁 · 浅蓝半透明=5mm亚克力（图纸切寸） · 黄滑轨 · 红托梁
       </p>
     </div>
   );

@@ -7,6 +7,9 @@
 
 export const FRAME_PROFILE_MM = 20;
 
+/** 示范结构：底部无横向底框，立柱 M6 直达脚轮；托梁从地面起算底隙 */
+export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = false;
+
 /**
  * 图纸：底隙在底框 2020 之上；最下层滑道托梁略高于底框前横梁。
  * 返回每层抽屉外廓底边、滑道托梁底边（自机架内底 0 起算，mm）。
@@ -26,7 +29,9 @@ export function layoutDrawersAndRails(
 ): { drawerBottomY: number[]; railBottomY: number[] } {
   const drawerBottomY: number[] = [];
   const railBottomY: number[] = [];
-  let railBottom = FRAME_PROFILE_MM + bottomGap;
+  let railBottom = CABINET_HAS_BOTTOM_HORIZONTAL_FRAME
+    ? FRAME_PROFILE_MM + bottomGap
+    : bottomGap;
   for (let i = 0; i < resolvedHeights.length; i++) {
     railBottomY.push(railBottom);
     drawerBottomY.push(drawerOuterBottomYAlignedToRail(railBottom));
@@ -415,11 +420,11 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     resolvedHeights.reduce((s, h) => s + h, 0) +
     gapBetweenDrawers * Math.max(0, count - 1);
   const heightBudget =
-    FRAME_PROFILE_MM +
     bottomGap +
     drawerStackHeight +
     topGap +
-    FRAME_PROFILE_MM;
+    FRAME_PROFILE_MM +
+    (CABINET_HAS_BOTTOM_HORIZONTAL_FRAME ? FRAME_PROFILE_MM : 0);
   const heightRemaining = H - heightBudget;
   /** 图纸示例：层间距 110 = 102.5+7.5，底层 212.5 = 205+7.5，剩余约 40mm 为机架横梁/型材占位 */
   const isDrawingExamplePreset =
