@@ -1,10 +1,10 @@
-# 把本项目复制到 H:\drawer-cabinet-calculator（不访问远程）
+# 把本项目复制到 H:\lvxingcaigongju（不访问远程）
 #   Set-ExecutionPolicy -Scope Process Bypass
 #   .\copy-to-H-drive.ps1
 
 $ErrorActionPreference = "Stop"
 $Source = Split-Path $PSScriptRoot -Parent
-$Target = "H:\drawer-cabinet-calculator"
+$Target = "H:\lvxingcaigongju"
 
 if (-not (Test-Path "H:\")) {
     Write-Host "未找到 H: 盘。" -ForegroundColor Red

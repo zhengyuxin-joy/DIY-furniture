@@ -1,12 +1,12 @@
-# 在 Windows 上将算料器安装到 H:\drawer-cabinet-calculator
+# 在 Windows 上将算料器安装到 H:\lvxingcaigongju
 # 用法：在 PowerShell 中执行（建议「以当前用户」运行，不要用管理员除非 H 盘需要）：
 #   Set-ExecutionPolicy -Scope Process Bypass
 #   cd <你解压或克隆本项目的路径>\scripts
 #   .\setup-H-drive.ps1
 
 $ErrorActionPreference = "Stop"
-$Target = "H:\drawer-cabinet-calculator"
-$RepoUrl = "https://origin.cursor.com/zhengyuxin75/tmp-768304e4d609b2cf.git"
+$Target = "H:\lvxingcaigongju"
+$RepoUrl = "https://origin.cursor.com/zhengyuxin75/lvxingcaigongju.git"
 
 if (-not (Test-Path "H:\")) {
     Write-Host "未找到 H: 盘。请确认 H 盘已连接后再运行本脚本。" -ForegroundColor Red
