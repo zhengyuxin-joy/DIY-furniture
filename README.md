@@ -36,6 +36,12 @@
 
 - **采购单 CSV**：型材下料与加工、亚克力、五金（Excel 可直接打开，UTF-8 BOM）。
 
+## 部署到 Cloudflare Pages（免费试用）
+
+面向小红书等场景的**海外静态链接**（大陆访问不保证稳定）。完整步骤见 [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md)。
+
+构建命令：`npm run build` → 输出目录 **`out`**。
+
 ## 本地运行
 
 ```bash
@@ -43,7 +49,7 @@ npm install
 npm run dev -- -H 127.0.0.1 -p 3456
 ```
 
-浏览器打开开发地址后，在左侧填写尺寸，右侧查看 BOM 或 3D 页签；可点击 **导出 TXT 清单**。
+浏览器打开开发地址后，在左侧填写尺寸并点 **确定**，右侧查看图纸、3D 与采购单；可 **导出采购单 CSV**。
 
 ## 校验
 
