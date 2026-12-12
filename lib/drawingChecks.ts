@@ -128,7 +128,7 @@ export function buildDrawingChecks(
     title: "3D 未完全还原之处",
     status: "info",
     detail:
-      "脚轮、内置角槽、板件切角实体、拉手实体为简化示意；下料以切割图与 BOM 为准。",
+      "3D 内置角槽装在立柱与横梁直角相交的型材槽节点（阳角 L 接）；脚轮等为简化示意，以下料/BOM 为准。",
   });
 
   return checks;
