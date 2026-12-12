@@ -79,23 +79,6 @@ function DrawerFront1515Frame({
         stroke="#64748b"
         strokeWidth={0.5}
       />
-      {[
-        [0, 0],
-        [innerW - notch, 0],
-        [innerW - notch, innerH - notch],
-        [0, innerH - notch],
-      ].map(([nx, ny], j) => (
-        <rect
-          key={`nt-${j}`}
-          x={ix + nx}
-          y={iy + ny}
-          width={notch}
-          height={notch}
-          fill="#fff"
-          stroke="#dc2626"
-          strokeWidth={0.45}
-        />
-      ))}
       <rect
         x={x + (outerW - handleW) / 2}
         y={y + bar * 0.35}
@@ -151,7 +134,6 @@ export function CabinetFrontDiagram({
     const fx = padL;
     const fy = padT;
     const totalH = H * s;
-    const notch = Math.max(2.5, PANEL_CORNER_NOTCH_MM * s * 0.9);
     const physToSvgY = (yFromBottom: number) => fy + totalH - yFromBottom * s;
 
     const railCenters = railBottoms.map((rb) => rb + FRAME_PROFILE_MM / 2);
@@ -176,7 +158,6 @@ export function CabinetFrontDiagram({
       drawerW,
       slide,
       totalH,
-      notch,
       physToSvgY,
       railCenters,
       railPitches,
@@ -369,7 +350,6 @@ export function CabinetFrontDiagram({
               outerW={g.drawerW}
               outerH={h}
               bar={g.p15}
-              notch={g.notch}
               hatch1515Id={hatch1515Id}
             />
           );
@@ -493,7 +473,8 @@ export function CabinetFrontDiagram({
         </g>
       </svg>
       <figcaption className="text-center text-xs text-muted-foreground">
-        正视：斜线深灰=1515 抽屉框 · 浅蓝=前板亚克力 · 小方块=三通 · 红托梁=2020
+        正视：浅蓝前板为入槽后的外观（四角切角卡进型材槽内，立面不画出）·
+        切角见「亚克力切割图」· 斜线=1515 · 红=托梁 2020
       </figcaption>
     </figure>
   );
