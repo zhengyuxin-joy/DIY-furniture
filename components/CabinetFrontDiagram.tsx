@@ -123,7 +123,8 @@ export function CabinetFrontDiagram({
   const g = useMemo(() => {
     const padL = 78;
     const padR = 70;
-    const padT = 32;
+    /** 顶宽标注（滑轨 13 + 抽屉 274）在 fy 之上约 30px，需留足上裕量 */
+    const padT = 56;
     const padB = 48;
     const s = 360 / H;
     const frameW = W * s;
