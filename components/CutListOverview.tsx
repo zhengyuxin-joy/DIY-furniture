@@ -52,7 +52,6 @@ export function CutListOverview({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
-              <TableHead className="w-[52px] whitespace-nowrap">步骤</TableHead>
               <TableHead className="w-14">系列</TableHead>
               <TableHead>型材</TableHead>
               <TableHead className="text-right whitespace-nowrap">切长</TableHead>
@@ -69,7 +68,6 @@ export function CutListOverview({
               <TableRow
                 key={`${row.series}-${row.name}-${row.lengthMm}-${row.cutNote ?? ""}`}
               >
-                <TableCell className="font-mono text-xs">{row.stepRef}</TableCell>
                 <TableCell>
                   <Badge
                     variant={row.series === "2020" ? "default" : "secondary"}

@@ -144,9 +144,8 @@ export function cutListToCsv(
     ["铝型材切割单"],
     [`外廓 深×宽×高`, `${input.length}×${input.width}×${input.height} mm`],
     [],
-    ["步骤", "系列", "型材", "切长(mm)", "数量", "加工", "加工说明", "加工处数", "下料备注"],
+    ["系列", "型材", "切长(mm)", "数量", "加工", "加工说明", "加工处数", "下料备注"],
     ...buildProfileCutTable(profiles).map((p) => [
-      p.stepRef,
       p.series,
       p.name,
       p.lengthMm,
