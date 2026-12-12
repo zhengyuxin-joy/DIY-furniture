@@ -20,6 +20,9 @@
 # production
 /build
 
+# local upload bundles (not for git)
+/DIY-furniture-*.zip
+
 # misc
 .DS_Store
 *.pem
