@@ -137,7 +137,7 @@ export function CutListOverview({
       {hardware.length > 0 && (
         <SectionTable
           title="连接件与五金"
-          hint="内置角槽、三通随件螺丝；拉手 M4、托梁螺母、滑轨另计"
+          hint="内置角槽、三通、滑轨随件螺丝；另计拉手 M4、托梁/抽屉侧滑块螺母"
         >
           <Table>
             <TableHeader>

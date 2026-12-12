@@ -324,9 +324,10 @@ export function computeSingleDrawer(
     {
       category: "hardware",
       name: "滑轨",
-      spec: "一副（底固定）",
+      spec: "一副（侧装底固定）",
       quantity: 1,
       unit: "副",
+      note: "随副配紧固螺丝（柜体侧+抽屉侧），不需另购螺丝",
     },
     {
       category: "hardware",
@@ -334,7 +335,7 @@ export function computeSingleDrawer(
       spec: "预装入底部深向型材",
       quantity: SLIDE_TNUTS_1515_PER_DRAWER,
       unit: "个",
-      note: "每副滑轨抽屉侧约 4 颗，随轨配螺丝",
+      note: "每副约 4 颗；螺丝由滑轨套装提供",
     },
     {
       category: "panel",
@@ -363,12 +364,8 @@ export function computeSingleDrawer(
   ];
 }
 
-/** 2020 机架专用五金（图纸 §1：滑轨机架侧；内置角槽螺丝随件不配螺母） */
-export function computeFrameHardwareLines(
-  drawerCount: number,
-): BomLine[] {
-  const rails = Math.max(0, drawerCount) * 2;
-  const slideScrews = SLIDE_TNUTS_2020_PER_RAIL * rails;
+/** 2020 机架专用五金（脚轮螺杆；滑轨螺丝随轨不配） */
+export function computeFrameHardwareLines(): BomLine[] {
   return [
     {
       category: "hardware",
@@ -377,14 +374,6 @@ export function computeFrameHardwareLines(
       quantity: 4,
       unit: "颗",
       note: "立柱底攻 M6 牙；长度随脚轮螺杆",
-    },
-    {
-      category: "hardware",
-      name: "滑轨螺丝（机架侧）",
-      spec: "孔距随滑轨",
-      quantity: slideScrews,
-      unit: "颗",
-      note: `${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨 × ${rails} 侧轨；与托梁预装螺母同位`,
     },
   ];
 }
@@ -486,7 +475,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: "预装入深向托梁",
       quantity: frameTNuts,
       unit: "个",
-      note: `${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨 × ${2 * count} 侧轨（图纸 24+）`,
+      note: `${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨 × ${2 * count} 侧轨（图纸 24+）；紧固螺丝随滑轨套装`,
     },
     {
       category: "hardware",
@@ -495,7 +484,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       quantity: 4,
       unit: "个",
     },
-    ...computeFrameHardwareLines(count),
+    ...computeFrameHardwareLines(),
   ];
 
   const allDrawerLines: BomLine[] = [];
