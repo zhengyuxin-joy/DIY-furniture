@@ -219,6 +219,39 @@ function Drawer1515Frame({
   );
 }
 
+function CasterWheel({
+  x,
+  z,
+  casterHeightMm,
+}: {
+  x: number;
+  z: number;
+  casterHeightMm: number;
+}) {
+  const wheelR = Math.min(casterHeightMm * 0.22, 16) / 1000;
+  const stemH = Math.min(casterHeightMm * 0.45, 22) / 1000;
+  const plateH = 0.004;
+  return (
+    <group position={[x / 1000, 0, z / 1000]}>
+      <mesh position={[0, -plateH / 2, 0]}>
+        <boxGeometry args={[0.032, plateH, 0.032]} />
+        <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, -stemH / 2 - plateH, 0]}>
+        <cylinderGeometry args={[0.004, 0.004, stemH, 10]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh
+        position={[0, -stemH - plateH - wheelR, 0]}
+        rotation={[0, 0, Math.PI / 2]}
+      >
+        <cylinderGeometry args={[wheelR, wheelR, 0.012, 20]} />
+        <meshStandardMaterial color="#e2e8f0" metalness={0.15} roughness={0.45} />
+      </mesh>
+    </group>
+  );
+}
+
 function WireFrame({
   width,
   height,
@@ -278,7 +311,7 @@ function WireFrame({
 
 function CabinetScene({ input }: { input: CabinetInput }) {
   const result = useMemo(() => calculateCabinet(input), [input]);
-  const { length: L, width: W, height: H } = input;
+  const { length: L, width: W, height: H, casterHeight } = input;
   const drawerHeights = result.layout.resolvedDrawerHeights;
   const drawerBottoms = result.layout.drawerBottomsFromBottom;
   const railBottoms = result.layout.railHeightsFromBottom;
@@ -358,6 +391,14 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       {railMeshes}
       {slideMeshes}
       {drawerMeshes}
+      {[
+        [-vertX, -vertZ],
+        [vertX, -vertZ],
+        [vertX, vertZ],
+        [-vertX, vertZ],
+      ].map(([x, z], i) => (
+        <CasterWheel key={`caster-${i}`} x={x} z={z} casterHeightMm={casterHeight} />
+      ))}
     </group>
   );
 }
@@ -371,10 +412,13 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         <directionalLight position={[4, 6, 3]} intensity={1.15} />
         <directionalLight position={[-3, 2, -2]} intensity={0.35} />
         <CabinetScene input={input} />
-        <OrbitControls makeDefault target={[0, input.height / 2000, 0]} />
+        <OrbitControls
+          makeDefault
+          target={[0, Math.max(0, (input.height - input.casterHeight * 0.25) / 1000), 0]}
+        />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        底框仅前后两根灰梁 · 底层左右无深梁 · 红=侧托梁 · 浅蓝=亚克力
+        立柱下 M6 脚轮 · 底框仅前后灰梁 · 红=托梁 · 浅蓝=亚克力
       </p>
     </div>
   );
