@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { BomOverview } from "@/components/BomOverview";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
 import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
-import { HardwareOverview } from "@/components/HardwareOverview";
 import { CutListOverview } from "@/components/CutListOverview";
 import {
   calculateCabinet,
@@ -187,6 +186,10 @@ export function CalculatorApp() {
   const profileTable = useMemo(
     () => buildProfileCutTable(profileCuts),
     [profileCuts],
+  );
+  const hardwareLines = useMemo(
+    () => result.lines.filter((l) => l.category === "hardware"),
+    [result.lines],
   );
 
   const setNum = (key: keyof CabinetInput, value: string) => {
@@ -493,9 +496,11 @@ export function CalculatorApp() {
               <CutListOverview
                 profileTable={profileTable}
                 panels={panelCuts}
+                hardware={hardwareLines}
               />
-              <HardwareOverview lines={result.lines} />
-              <AcrylicPanelsDiagram panels={panelCuts} />
+              <div className="mt-8 border-t pt-6">
+                <AcrylicPanelsDiagram panels={panelCuts} />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

@@ -169,6 +169,22 @@ export function cutListToCsv(
     ]),
   ];
 
+  const hardware = result.lines.filter((l) => l.category === "hardware");
+  if (hardware.length > 0) {
+    sections.push(
+      [],
+      ["连接件与五金"],
+      ["名称", "规格", "数量", "单位", "备注"],
+      ...hardware.map((h) => [
+        h.name,
+        h.spec,
+        h.quantity,
+        h.unit,
+        h.note ?? "",
+      ]),
+    );
+  }
+
   const profileTotal = profiles.reduce(
     (s, p) => s + p.lengthMm * p.quantity,
     0,

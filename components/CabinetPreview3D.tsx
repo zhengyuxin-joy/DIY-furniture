@@ -219,6 +219,87 @@ function Drawer1515Frame({
   );
 }
 
+/** 内置角槽：槽内 L 形示意（机架转角） */
+function InternalCornerSlot({
+  position,
+}: {
+  position: [number, number, number];
+}) {
+  const s = 0.009;
+  const t = 0.003;
+  const pos: [number, number, number] = [
+    position[0] / 1000,
+    position[1] / 1000,
+    position[2] / 1000,
+  ];
+  return (
+    <group position={pos}>
+      <mesh position={[s / 2, 0, 0]}>
+        <boxGeometry args={[s, t * 2, t]} />
+        <meshStandardMaterial color="#d97706" metalness={0.75} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 0, s / 2]}>
+        <boxGeometry args={[t, t * 2, s]} />
+        <meshStandardMaterial color="#d97706" metalness={0.75} roughness={0.28} />
+      </mesh>
+    </group>
+  );
+}
+
+function DrawerHandle({
+  outerW,
+  outerH,
+  centerY,
+  outerD,
+}: {
+  outerW: number;
+  outerH: number;
+  centerY: number;
+  outerD: number;
+}) {
+  const hz = outerD / 2 - DRAWER_PROFILE_MM / 2;
+  const hyTop = outerH / 2 - DRAWER_PROFILE_MM * 0.35;
+  return (
+    <mesh
+      position={[0, (centerY + hyTop) / 1000, (hz + 0.004)]}
+      rotation={[Math.PI / 2, 0, 0]}
+    >
+      <capsuleGeometry args={[0.006, Math.min(outerW * 0.32, 90) / 1000, 4, 8]} />
+      <meshStandardMaterial color="#94a3b8" metalness={0.55} roughness={0.35} />
+    </mesh>
+  );
+}
+
+function DrawerSlidePair({
+  centerY,
+  railCenterY,
+  lengthMm,
+  vertX,
+}: {
+  centerY: number;
+  railCenterY: number;
+  lengthMm: number;
+  vertX: number;
+}) {
+  const slideH = 0.004;
+  const cy = (centerY + railCenterY) / 2 / 1000;
+  const len = (lengthMm - 2 * FRAME_PROFILE_MM) / 1000;
+  const px = vertX / 1000;
+  const barW = (DRAWER_PROFILE_MM / 1000) * 0.55;
+  return (
+    <group>
+      <mesh position={[-px + barW, cy, 0]}>
+        <boxGeometry args={[barW, slideH, len]} />
+        <meshStandardMaterial color="#fcd34d" metalness={0.35} roughness={0.45} />
+      </mesh>
+      <mesh position={[px - barW, cy, 0]}>
+        <boxGeometry args={[barW, slideH, len]} />
+        <meshStandardMaterial color="#fcd34d" metalness={0.35} roughness={0.45} />
+      </mesh>
+    </group>
+  );
+}
+
 function CasterWheel({
   x,
   z,
@@ -321,15 +402,33 @@ function CabinetScene({ input }: { input: CabinetInput }) {
   const drawerW = result.drawer.outerWidth;
   const drawerD = result.drawer.outerDepth;
 
-  const drawerMeshes = drawerHeights.map((dh, i) => (
-    <Drawer1515Frame
-      key={`drawer-${i}`}
-      outerW={drawerW}
-      outerD={drawerD}
-      outerH={dh}
-      centerY={(drawerBottoms[i] ?? 0) + dh / 2}
-    />
-  ));
+  const drawerMeshes = drawerHeights.map((dh, i) => {
+    const centerY = (drawerBottoms[i] ?? 0) + dh / 2;
+    const railCenterY =
+      (railBottoms[i] ?? 0) + FRAME_PROFILE_MM / 2;
+    return (
+      <group key={`drawer-${i}`}>
+        <Drawer1515Frame
+          outerW={drawerW}
+          outerD={drawerD}
+          outerH={dh}
+          centerY={centerY}
+        />
+        <DrawerHandle
+          outerW={drawerW}
+          outerH={dh}
+          centerY={centerY}
+          outerD={drawerD}
+        />
+        <DrawerSlidePair
+          centerY={centerY}
+          railCenterY={railCenterY}
+          lengthMm={L}
+          vertX={vertX}
+        />
+      </group>
+    );
+  });
 
   const slideMeshes = railBottoms.flatMap((railBottom, i) => {
     const railCenterY = railBottom + FRAME_PROFILE_MM / 2;
@@ -388,6 +487,51 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, H - p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, H - p / 2, 0]} color="#cbd5e1" />
+      {/* 内置角槽：顶框柱角 8 + 底框宽梁 4 */}
+      {[
+        [-vertX, -vertZ],
+        [vertX, -vertZ],
+        [vertX, vertZ],
+        [-vertX, vertZ],
+      ].flatMap(([x, z], i) => {
+        const inset = p * 0.35;
+        return [
+          <InternalCornerSlot
+            key={`ics-tw-${i}`}
+            position={[
+              x + (x < 0 ? inset : -inset),
+              H - p,
+              z,
+            ]}
+          />,
+          <InternalCornerSlot
+            key={`ics-td-${i}`}
+            position={[
+              x,
+              H - p,
+              z + (z < 0 ? inset : -inset),
+            ]}
+          />,
+          <InternalCornerSlot
+            key={`ics-bw-${i}`}
+            position={[x + (x < 0 ? inset : -inset), p, z]}
+          />,
+        ];
+      })}
+      {railBottoms.slice(1).flatMap((railBottom, i) => {
+        const y = railBottom + p / 2;
+        const idx = i + 1;
+        return [
+          <InternalCornerSlot
+            key={`ics-rail-l-${idx}`}
+            position={[-vertX + p / 3, y, 0]}
+          />,
+          <InternalCornerSlot
+            key={`ics-rail-r-${idx}`}
+            position={[vertX - p / 3, y, 0]}
+          />,
+        ];
+      })}
       {railMeshes}
       {slideMeshes}
       {drawerMeshes}
@@ -418,7 +562,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        立柱下 M6 脚轮 · 底框仅前后灰梁 · 红=托梁 · 浅蓝=亚克力
+        深灰=1515 · 黑蓝立方=方形三通 · 橙=L 内置角槽 · 黄=滑轨 · 灰把手 · 红=托梁
       </p>
     </div>
   );
