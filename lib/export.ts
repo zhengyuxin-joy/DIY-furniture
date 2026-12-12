@@ -2,11 +2,12 @@ import type { BomLine, CabinetInput, CalculationResult } from "./calculator";
 import { categoryLabel } from "./labels";
 import {
   buildProfileCutTable,
+  buildProfileMachining,
   type ProfileCutTableRow,
 } from "./profileMachining";
 
 export type { ProfileCutTableRow };
-export { buildProfileCutTable };
+export { buildProfileCutTable, buildProfileMachining };
 
 export interface ProfileCutRow {
   series: "2020" | "1515";
