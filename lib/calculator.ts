@@ -11,6 +11,14 @@ export const FRAME_PROFILE_MM = 20;
  * 图纸：底隙在底框 2020 之上；最下层滑道托梁略高于底框前横梁。
  * 返回每层抽屉外廓底边、滑道托梁底边（自机架内底 0 起算，mm）。
  */
+/** 示范：抽屉底部 1515 与托梁 2020 的中心线对齐（滑轨固定在 1515 底型材上） */
+export function drawerOuterBottomYAlignedToRail(railBottom: number): number {
+  return (
+    railBottom +
+    (FRAME_PROFILE_MM - DRAWER_PROFILE_MM) / 2
+  );
+}
+
 export function layoutDrawersAndRails(
   resolvedHeights: number[],
   bottomGap: number,
@@ -21,7 +29,7 @@ export function layoutDrawersAndRails(
   let railBottom = FRAME_PROFILE_MM + bottomGap;
   for (let i = 0; i < resolvedHeights.length; i++) {
     railBottomY.push(railBottom);
-    drawerBottomY.push(railBottom + FRAME_PROFILE_MM);
+    drawerBottomY.push(drawerOuterBottomYAlignedToRail(railBottom));
     railBottom +=
       resolvedHeights[i] +
       (i < resolvedHeights.length - 1 ? gapBetweenDrawers : 0);

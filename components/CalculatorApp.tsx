@@ -380,8 +380,9 @@ export function CalculatorApp() {
                   </div>
                 </div>
                 <p className="text-[11px] leading-snug text-muted-foreground">
-                  图纸：滑轨底固定在抽屉 1515 底型材；托梁在左右 2020 深向梁上。底隙
-                  {input.bottomGap}mm 在底框之上，最下层托梁下沿 = 20 + 底隙，抽屉坐在托梁顶面。
+                  示范：滑轨固定在抽屉底部 1515 型材上；抽屉底 1515 与托梁 2020{" "}
+                  中心线对齐（非整盒摞在梁上）。底隙 {input.bottomGap}
+                  mm 在底框 20mm 之上，托梁下沿 = 20 + 底隙。
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">

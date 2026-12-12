@@ -215,6 +215,27 @@ function CabinetScene({ input }: { input: CabinetInput }) {
     />
   ));
 
+  const slideMeshes = railBottoms.flatMap((railBottom, i) => {
+    const railCenterY = railBottom + FRAME_PROFILE_MM / 2;
+    const slideH = 4;
+    return [
+      <mesh
+        key={`slide-l-${i}`}
+        position={[-vertX / 1000, railCenterY / 1000, 0]}
+      >
+        <boxGeometry args={[(DRAWER_PROFILE_MM / 1000) * 0.6, slideH / 1000, (L - 2 * p) / 1000]} />
+        <meshStandardMaterial color="#fbbf24" metalness={0.3} roughness={0.5} transparent opacity={0.85} />
+      </mesh>,
+      <mesh
+        key={`slide-r-${i}`}
+        position={[vertX / 1000, railCenterY / 1000, 0]}
+      >
+        <boxGeometry args={[(DRAWER_PROFILE_MM / 1000) * 0.6, slideH / 1000, (L - 2 * p) / 1000]} />
+        <meshStandardMaterial color="#fbbf24" metalness={0.3} roughness={0.5} transparent opacity={0.85} />
+      </mesh>,
+    ];
+  });
+
   const railMeshes = railBottoms.flatMap((railBottom, i) => [
     <ProfileBox
       key={`rail-l-${i}`}
@@ -247,6 +268,7 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, p / 2, 0]} color="#cbd5e1" />
       {railMeshes}
+      {slideMeshes}
       {drawerMeshes}
     </group>
   );
@@ -264,7 +286,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         <OrbitControls makeDefault target={[0, input.height / 2000, 0]} />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        抽屉为镂空 1515 型材框（灰条+蓝边），不是实心盒；可拉近查看
+        黄=滑轨 · 红=2020托梁 · 灰蓝=1515抽屉；底1515与托梁中心线对齐
       </p>
     </div>
   );

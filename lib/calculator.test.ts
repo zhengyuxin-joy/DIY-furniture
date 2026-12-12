@@ -40,7 +40,10 @@ const layout = layoutDrawersAndRails(
   7.5,
 );
 assert(layout.railBottomY[0] === 30, "first rail above bottom frame (20+10)");
-assert(layout.drawerBottomY[0] === 50, "drawer on rail top (30+20)");
+assert(
+  layout.drawerBottomY[0] === 32.5,
+  "1515/2020 centerline align (30 + (20-15)/2)",
+);
 assert(
   result.layout.railHeightsFromBottom[0] === 30,
   "layout exported to result",
