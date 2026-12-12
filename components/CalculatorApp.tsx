@@ -229,7 +229,7 @@ export function CalculatorApp() {
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="深度 L（抽拉方向）" value={L} />
         <Stat label="宽度 W" value={W} />
         <Stat label="机架高度 H" value={H} />
@@ -237,7 +237,19 @@ export function CalculatorApp() {
           label="含脚轮总高"
           value={result.layout.totalHeightWithCasters}
         />
+        <Stat
+          label="抽屉可分配净高"
+          value={result.layout.availableDrawerOuterMm}
+        />
+        <Stat
+          label="外廓高合计"
+          value={result.layout.drawerOuterSumMm}
+        />
       </div>
+      <p className="text-xs text-muted-foreground">
+        净高 = H − 顶/底隙 − 层间距 − 顶底框 40mm；「底层加高 / 均分」改 H
+        会自动按同一留缝逻辑重算；「图纸 / 手动」改 H 需自调各层高度。
+      </p>
 
       <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         <Card className="h-fit xl:sticky xl:top-4">

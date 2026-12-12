@@ -1,6 +1,7 @@
 import {
   availableDrawerStackHeight,
   calculateCabinet,
+  computeDrawerHeights,
   computeSingleDrawer,
   EXAMPLE_INPUT,
   layoutDrawersAndRails,
@@ -14,6 +15,26 @@ function assert(cond: boolean, msg: string) {
 assert(
   availableDrawerStackHeight(EXAMPLE_INPUT) === 512.5,
   "stack height deducts frame 40 and gaps per §6",
+);
+
+const proportionalHeights = computeDrawerHeights({
+  ...EXAMPLE_INPUT,
+  drawerHeightMode: "proportional",
+  bottomDrawerWeight: 2,
+});
+assert(proportionalHeights[0] === 205, "prop bottom drawer at 590H");
+assert(proportionalHeights[1] === 102.5, "prop upper drawer");
+
+const tallInput = { ...EXAMPLE_INPUT, height: 640 };
+const tallAvail = availableDrawerStackHeight(tallInput);
+const tallHeights = computeDrawerHeights({
+  ...tallInput,
+  drawerHeightMode: "proportional",
+  bottomDrawerWeight: 2,
+});
+assert(
+  Math.abs(tallHeights.reduce((s, h) => s + h, 0) - tallAvail) < 0.05,
+  "proportional heights fill available when H grows",
 );
 
 const result = calculateCabinet(EXAMPLE_INPUT);

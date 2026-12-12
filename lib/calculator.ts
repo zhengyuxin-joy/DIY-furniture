@@ -130,6 +130,10 @@ export interface CalculationResult {
     totalHeightWithCasters: number;
     drawerStackHeight: number;
     heightRemaining: number;
+    /** H 扣顶/底隙、层间距、顶底框后，可分给各抽屉的外廓高度之和 */
+    availableDrawerOuterMm: number;
+    /** 当前各抽屉外廓高度之和 */
+    drawerOuterSumMm: number;
     /** 实际参与计算的抽屉外廓高度（从下到上） */
     resolvedDrawerHeights: number[];
     drawerHeightMode: DrawerHeightMode;
@@ -184,6 +188,29 @@ export function availableDrawerStackHeight(
   );
 }
 
+/** 顶/底 2020 框在高度方向占位（§6） */
+export function frameVerticalReserveMm(): number {
+  return (
+    FRAME_PROFILE_MM +
+    (CABINET_HAS_BOTTOM_HORIZONTAL_FRAME ? FRAME_PROFILE_MM : 0)
+  );
+}
+
+/** 把舍入误差补到最后一层，使外廓高合计 = 可分配净高 */
+function absorbHeightRounding(
+  heights: number[],
+  available: number,
+): number[] {
+  if (heights.length === 0) return heights;
+  const out = [...heights];
+  const sum = out.reduce((s, h) => s + h, 0);
+  const diff = round1(available - sum);
+  if (Math.abs(diff) >= 0.05) {
+    out[out.length - 1] = round1(out[out.length - 1] + diff);
+  }
+  return out;
+}
+
 /**
  * 按模式生成抽屉外廓高度（从下到上）。
  * equal：均分净高；proportional：底层 weight、其余为 1。
@@ -201,7 +228,7 @@ export function computeDrawerHeights(input: CabinetInput): number[] {
 
   if (input.drawerHeightMode === "equal") {
     const each = round1(available / n);
-    return Array(n).fill(each);
+    return absorbHeightRounding(Array(n).fill(each), available);
   }
 
   const bottomW = Math.max(0.1, input.bottomDrawerWeight);
@@ -211,7 +238,7 @@ export function computeDrawerHeights(input: CabinetInput): number[] {
     const w = i === 0 ? bottomW : 1;
     heights.push(round1((available * w) / totalW));
   }
-  return heights;
+  return absorbHeightRounding(heights, available);
 }
 
 function aggregateLines(lines: BomLine[]): BomLine[] {
@@ -406,6 +433,14 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     drawerHeightMode === "manual"
       ? resolvedHeights.length
       : Math.max(1, drawerCount);
+  const availableDrawerOuter = availableDrawerStackHeight({
+    height: H,
+    topGap,
+    bottomGap,
+    gapBetweenDrawers,
+    drawerCount: count,
+  });
+  const drawerOuterSum = resolvedHeights.reduce((s, h) => s + h, 0);
 
   if (
     drawerHeightMode === "manual" &&
@@ -521,9 +556,18 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     Math.abs(resolvedHeights[0] - 205) < 0.01 &&
     Math.abs(resolvedHeights[1] - 102.5) < 0.01;
 
+  if (
+    drawerHeightMode === "manual" &&
+    drawerOuterSum > availableDrawerOuter + 0.5
+  ) {
+    warnings.push(
+      `手动抽屉外廓合计 ${round1(drawerOuterSum)} mm 超过可分配净高 ${round1(availableDrawerOuter)} mm（H ${H} 已扣顶/底隙 ${topGap}/${bottomGap}、层间距、顶底框 ${frameVerticalReserveMm()} mm）。请加大 H 或减小各层高度。`,
+    );
+  }
+
   if (heightRemaining < -0.5) {
     warnings.push(
-      `纵向空间不足约 ${round1(-heightRemaining)} mm：顶隙 ${topGap} + 抽屉叠高 ${round1(drawerStackHeight)} + 底隙 ${bottomGap} > 机架高 ${H}。请减小抽屉高度或间距。`,
+      `纵向空间不足约 ${round1(-heightRemaining)} mm：抽屉+间隙+顶底框+顶底隙合计 ${round1(heightBudget)} mm > 机架 H ${H} mm。`,
     );
   } else if (heightRemaining > 25 && !isDrawingExamplePreset) {
     warnings.push(
@@ -569,6 +613,8 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       totalHeightWithCasters: H + casterHeight,
       drawerStackHeight: round1(drawerStackHeight),
       heightRemaining: round1(heightRemaining),
+      availableDrawerOuterMm: round1(availableDrawerOuter),
+      drawerOuterSumMm: round1(drawerOuterSum),
       resolvedDrawerHeights: resolvedHeights.map(round1),
       drawerHeightMode,
     },
