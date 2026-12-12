@@ -100,13 +100,14 @@ export function CabinetFrontDiagram({
     yHi: number,
     label: string,
     right: boolean,
+    key: string,
   ) => {
     const y0 = Math.min(yLo, yHi);
     const y1 = Math.max(yLo, yHi);
     const ext = 5;
     const off = right ? 12 : -12;
     return (
-      <g className="font-mono text-[10px] fill-foreground">
+      <g key={key} className="font-mono text-[10px] fill-foreground">
         <line
           x1={x}
           y1={y0}
@@ -350,10 +351,13 @@ export function CabinetFrontDiagram({
           const yB = g.physToSvgY(g.railCenters[i + 1]!);
           return dimV(g.fx - 14 - i * 5, yA, yB, fmt(pitch), false);
         })}
-        {g.topPitch > 1 && (
+        {g.railCenters.length > 0 && (
           dimV(
             g.fx - 14,
-            g.physToSvgY(H - FRAME_PROFILE_MM - topGap),
+            g.physToSvgY(
+              drawerBottoms[heights.length - 1]! +
+                heights[heights.length - 1]!,
+            ),
             g.physToSvgY(g.railCenters[g.railCenters.length - 1]!),
             fmt(g.topPitch),
             false,
