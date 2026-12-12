@@ -4,9 +4,114 @@ import { useId, useMemo } from "react";
 import type { CabinetInput, CalculationResult } from "@/lib/calculator";
 import {
   CABINET_HAS_BOTTOM_HORIZONTAL_FRAME,
+  DRAWER_PROFILE_MM,
   FRAME_PROFILE_MM,
   PANEL_CORNER_NOTCH_MM,
 } from "@/lib/calculator";
+
+function DrawerFront1515Frame({
+  x,
+  y,
+  outerW,
+  outerH,
+  bar,
+  notch,
+  hatch1515Id,
+}: {
+  x: number;
+  y: number;
+  outerW: number;
+  outerH: number;
+  bar: number;
+  notch: number;
+  hatch1515Id: string;
+}) {
+  const innerW = outerW - 2 * bar;
+  const innerH = outerH - 2 * bar;
+  const ix = x + bar;
+  const iy = y + bar;
+  const handleW = outerW * 0.38;
+  const handleH = Math.max(2.5, bar * 0.85);
+  const cube = Math.min(bar, bar * 1.05);
+
+  const barProps = {
+    fill: `url(#${hatch1515Id})`,
+    stroke: "#334155",
+    strokeWidth: 0.75,
+  };
+
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={outerW}
+        height={outerH}
+        fill="none"
+        stroke="#1e293b"
+        strokeWidth={1}
+      />
+      <rect x={x} y={iy} width={bar} height={innerH} {...barProps} />
+      <rect x={x + outerW - bar} y={iy} width={bar} height={innerH} {...barProps} />
+      <rect x={ix} y={y} width={innerW} height={bar} {...barProps} />
+      <rect x={ix} y={y + outerH - bar} width={innerW} height={bar} {...barProps} />
+      {[
+        [x, y],
+        [x + outerW - cube, y],
+        [x + outerW - cube, y + outerH - cube],
+        [x, y + outerH - cube],
+      ].map(([cx, cy], i) => (
+        <rect
+          key={`cube-${i}`}
+          x={cx}
+          y={cy}
+          width={cube}
+          height={cube}
+          fill="#1e293b"
+          stroke="#0f172a"
+          strokeWidth={0.4}
+        />
+      ))}
+      <rect
+        x={ix}
+        y={iy}
+        width={innerW}
+        height={innerH}
+        fill="#e8f4fc"
+        fillOpacity={0.92}
+        stroke="#64748b"
+        strokeWidth={0.5}
+      />
+      {[
+        [0, 0],
+        [innerW - notch, 0],
+        [innerW - notch, innerH - notch],
+        [0, innerH - notch],
+      ].map(([nx, ny], j) => (
+        <rect
+          key={`nt-${j}`}
+          x={ix + nx}
+          y={iy + ny}
+          width={notch}
+          height={notch}
+          fill="#fff"
+          stroke="#dc2626"
+          strokeWidth={0.45}
+        />
+      ))}
+      <rect
+        x={x + (outerW - handleW) / 2}
+        y={y + bar * 0.35}
+        width={handleW}
+        height={handleH}
+        rx={handleH / 2}
+        fill="#94a3b8"
+        stroke="#475569"
+        strokeWidth={0.45}
+      />
+    </g>
+  );
+}
 
 function fmt(n: number): string {
   return n.toFixed(2);
@@ -21,6 +126,7 @@ export function CabinetFrontDiagram({
 }) {
   const arrowId = useId().replace(/:/g, "");
   const hatchId = useId().replace(/:/g, "h");
+  const hatch1515Id = useId().replace(/:/g, "h15");
   const {
     height: H,
     width: W,
@@ -79,6 +185,7 @@ export function CabinetFrontDiagram({
       railPitches,
       topPitch,
       drawerLeft,
+      p15: DRAWER_PROFILE_MM * s,
       viewW: padL + frameW + padR + 16,
       viewH: padT + totalH + padB + casterHeight * s * 0.4,
     };
@@ -174,6 +281,15 @@ export function CabinetFrontDiagram({
           >
             <line x1="0" y1="0" x2="0" y2="5" stroke="#94a3b8" strokeWidth="1.2" />
           </pattern>
+          <pattern
+            id={hatch1515Id}
+            patternUnits="userSpaceOnUse"
+            width="4"
+            height="4"
+            patternTransform="rotate(-45)"
+          >
+            <line x1="0" y1="0" x2="0" y2="4" stroke="#475569" strokeWidth="1.1" />
+          </pattern>
         </defs>
 
         {/* 立柱 */}
@@ -248,47 +364,17 @@ export function CabinetFrontDiagram({
           const db = drawerBottoms[i] ?? 0;
           const y = g.physToSvgY(db + dh);
           const h = dh * (g.totalH / H);
-          const handleW = g.drawerW * 0.38;
-          const handleH = Math.max(3, h * 0.07);
           return (
-            <g key={`dr-${i}`}>
-              <rect
-                x={g.drawerLeft}
-                y={y}
-                width={g.drawerW}
-                height={h}
-                fill="#e8f4fc"
-                stroke="#475569"
-                strokeWidth={0.9}
-              />
-              {[
-                [0, 0],
-                [g.drawerW - g.notch, 0],
-                [g.drawerW - g.notch, h - g.notch],
-                [0, h - g.notch],
-              ].map(([nx, ny], j) => (
-                <rect
-                  key={j}
-                  x={g.drawerLeft + nx}
-                  y={y + ny}
-                  width={g.notch}
-                  height={g.notch}
-                  fill="#fff"
-                  stroke="#dc2626"
-                  strokeWidth={0.5}
-                />
-              ))}
-              <rect
-                x={g.drawerLeft + (g.drawerW - handleW) / 2}
-                y={y + h * 0.14}
-                width={handleW}
-                height={handleH}
-                rx={handleH / 2}
-                fill="#b8c5d1"
-                stroke="#64748b"
-                strokeWidth={0.5}
-              />
-            </g>
+            <DrawerFront1515Frame
+              key={`dr-${i}`}
+              x={g.drawerLeft}
+              y={y}
+              outerW={g.drawerW}
+              outerH={h}
+              bar={g.p15}
+              notch={g.notch}
+              hatch1515Id={hatch1515Id}
+            />
           );
         })}
 
@@ -333,6 +419,7 @@ export function CabinetFrontDiagram({
           g.fy + g.totalH,
           fmt(H),
           true,
+          "dim-total-h",
         )}
         {heights.map((dh, i) => {
           const db = drawerBottoms[i] ?? 0;
@@ -342,6 +429,7 @@ export function CabinetFrontDiagram({
             g.physToSvgY(db),
             fmt(dh),
             true,
+            `dim-drawer-h-${i}`,
           );
         })}
 
@@ -349,9 +437,16 @@ export function CabinetFrontDiagram({
         {g.railPitches.map((pitch, i) => {
           const yA = g.physToSvgY(g.railCenters[i]!);
           const yB = g.physToSvgY(g.railCenters[i + 1]!);
-          return dimV(g.fx - 14 - i * 5, yA, yB, fmt(pitch), false);
+          return dimV(
+            g.fx - 14 - i * 5,
+            yA,
+            yB,
+            fmt(pitch),
+            false,
+            `dim-rail-pitch-${i}`,
+          );
         })}
-        {g.railCenters.length > 0 && (
+        {g.railCenters.length > 0 &&
           dimV(
             g.fx - 14,
             g.physToSvgY(
@@ -361,8 +456,8 @@ export function CabinetFrontDiagram({
             g.physToSvgY(g.railCenters[g.railCenters.length - 1]!),
             fmt(g.topPitch),
             false,
-          )
-        )}
+            "dim-top-pitch",
+          )}
 
         {/* 上：13 + 274 */}
         <g className="font-mono text-[10px] fill-foreground">
@@ -401,7 +496,7 @@ export function CabinetFrontDiagram({
         </g>
       </svg>
       <figcaption className="text-center text-xs text-muted-foreground">
-        正视（与 §6 同一套 layout：托梁中心距、抽屉外廓高、274 宽）
+        正视：斜线深灰=1515 抽屉框 · 浅蓝=前板亚克力 · 小方块=三通 · 红托梁=2020
       </figcaption>
     </figure>
   );
