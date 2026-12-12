@@ -6,7 +6,6 @@ import {
   CABINET_HAS_BOTTOM_HORIZONTAL_FRAME,
   DRAWER_PROFILE_MM,
   FRAME_PROFILE_MM,
-  PANEL_CORNER_NOTCH_MM,
 } from "@/lib/calculator";
 
 function DrawerFront1515Frame({
@@ -15,7 +14,6 @@ function DrawerFront1515Frame({
   outerW,
   outerH,
   bar,
-  notch,
   hatch1515Id,
 }: {
   x: number;
@@ -23,7 +21,6 @@ function DrawerFront1515Frame({
   outerW: number;
   outerH: number;
   bar: number;
-  notch: number;
   hatch1515Id: string;
 }) {
   const innerW = outerW - 2 * bar;
