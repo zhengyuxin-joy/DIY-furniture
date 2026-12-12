@@ -221,54 +221,59 @@ function Drawer1515Frame({
   );
 }
 
+/** 立柱朝柜内一侧的面（宽梁在此与之成直角） */
+function innerPillarFaceX(pillarCenterX: number, profile: number): number {
+  return pillarCenterX + (pillarCenterX < 0 ? profile / 2 : -profile / 2);
+}
+
+/** 立柱朝柜内一侧的面（深梁 / 侧托梁在此与之成直角） */
+function innerPillarFaceZ(pillarCenterZ: number, profile: number): number {
+  return pillarCenterZ + (pillarCenterZ < 0 ? profile / 2 : -profile / 2);
+}
+
 /**
- * 内置角槽（20 系列槽 6）：两肢分别楔入直角相交的两根型材槽内，紧固在框架阳角节点。
- * 不是柜内空腔角，而是立柱中心线与横梁中心线交点 (px, y, pz) 处的 L 连接。
+ * 内置角槽：楔在两根 2020 直角相交的阴角里（图示红框），一肢进立柱槽、一肢进横梁槽。
+ * `corner` 为三块型材内侧面的交点；水平肢沿 `armH` 轴伸出。
  */
-function InternalCornerSlotJoint({
-  pillarX,
-  pillarZ,
-  y,
-  beamAxis,
+function InternalCornerSlotAtCorner({
+  cornerX,
+  cornerY,
+  cornerZ,
+  armHx,
+  armHz,
 }: {
-  pillarX: number;
-  pillarZ: number;
-  y: number;
-  beamAxis: "width" | "depth";
+  cornerX: number;
+  cornerY: number;
+  cornerZ: number;
+  armHx: -1 | 0 | 1;
+  armHz: -1 | 0 | 1;
 }) {
-  const s = 0.014;
-  const t = 0.0042;
-  const pos: [number, number, number] = [
-    pillarX / 1000,
-    y / 1000,
-    pillarZ / 1000,
-  ];
+  const s = 0.013;
+  const t = 0.005;
   const mat = (
     <meshStandardMaterial
-      color="#f59e0b"
-      metalness={0.82}
-      roughness={0.2}
-      emissive="#ea580c"
-      emissiveIntensity={0.55}
+      color="#fb923c"
+      metalness={0.85}
+      roughness={0.18}
+      emissive="#c2410c"
+      emissiveIntensity={0.65}
+      depthTest
     />
   );
-  const towardCenterX = pillarX < 0 ? 1 : -1;
-  const towardCenterZ = pillarZ < 0 ? 1 : -1;
-
   return (
-    <group position={pos}>
-      {/* 楔入立柱竖槽 */}
-      <mesh position={[0, s / 2, 0]}>
+    <group position={[cornerX / 1000, cornerY / 1000, cornerZ / 1000]}>
+      <mesh position={[0, s / 2, 0]} renderOrder={20}>
         <boxGeometry args={[t, s, t]} />
         {mat}
       </mesh>
-      {beamAxis === "width" ? (
-        <mesh position={[(towardCenterX * s) / 2, s / 2, 0]}>
+      {armHx !== 0 && (
+        <mesh position={[(armHx * s) / 2, s / 2, 0]} renderOrder={20}>
           <boxGeometry args={[s, t, t]} />
           {mat}
         </mesh>
-      ) : (
-        <mesh position={[0, s / 2, (towardCenterZ * s) / 2]}>
+      )}
+      {armHz !== 0 && (
+        <mesh position={[0, s / 2, (armHz * s) / 2]} renderOrder={20}>
           <boxGeometry args={[t, t, s]} />
           {mat}
         </mesh>
@@ -350,8 +355,9 @@ function SideMountSlideRails({
   const drawerSideX = side === -1 ? -drawerW / 2 : drawerW / 2;
   const centerX = (pillarInnerX + drawerSideX) / 2;
   const slideH = 12.5;
-  const mountY = drawerBottomMm + frameP * 0.55;
-  const lenZ = cabinetDepthMm - 2 * frameP - 24;
+  const mountY =
+    drawerBottomMm + DRAWER_PROFILE_MM * 0.85 + 6;
+  const lenZ = cabinetDepthMm - 2 * frameP - 36;
   const halfW = (gapPerSideMm * 0.42) / 1000;
   const fixedX = (centerX - side * gapPerSideMm * 0.18) / 1000;
   const moveX = (centerX + side * gapPerSideMm * 0.18) / 1000;
@@ -632,45 +638,56 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, H - p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, H - p / 2, 0]} color="#cbd5e1" />
-      {/* 内置角槽 §5：立柱+宽梁 / 立柱+深梁 直角节点（槽内 L，非柜内对角） */}
+      {/* 内置角槽 §5：宽梁 = 立柱内壁 × 前后梁（y 层）；深梁 = 立柱 × 左右梁 */}
       {pillarCorners.map(([px, pz], i) => (
-        <InternalCornerSlotJoint
+        <InternalCornerSlotAtCorner
           key={`ics-bw-${i}`}
-          pillarX={px}
-          pillarZ={pz}
-          y={p / 2}
-          beamAxis="width"
+          cornerX={innerPillarFaceX(px, p)}
+          cornerY={p / 2}
+          cornerZ={pz}
+          armHx={px < 0 ? 1 : -1}
+          armHz={0}
         />
       ))}
       {pillarCorners.map(([px, pz], i) => (
-        <InternalCornerSlotJoint
+        <InternalCornerSlotAtCorner
           key={`ics-tw-${i}`}
-          pillarX={px}
-          pillarZ={pz}
-          y={H - p / 2}
-          beamAxis="width"
+          cornerX={innerPillarFaceX(px, p)}
+          cornerY={H - p / 2}
+          cornerZ={pz}
+          armHx={px < 0 ? 1 : -1}
+          armHz={0}
         />
       ))}
       {pillarCorners.map(([px, pz], i) => (
-        <InternalCornerSlotJoint
+        <InternalCornerSlotAtCorner
           key={`ics-td-${i}`}
-          pillarX={px}
-          pillarZ={pz}
-          y={H - p / 2}
-          beamAxis="depth"
+          cornerX={px}
+          cornerY={H - p / 2}
+          cornerZ={innerPillarFaceZ(pz, p)}
+          armHx={0}
+          armHz={pz < 0 ? 1 : -1}
         />
       ))}
-      {railBottoms.slice(1).flatMap((railBottom, li) =>
-        pillarCorners.map(([px, pz], j) => (
-          <InternalCornerSlotJoint
+      {railBottoms.slice(1).flatMap((railBottom, li) => {
+        const y = railBottom + p / 2;
+        const railEnds: [number, number][] = [
+          [-vertX, -vertZ],
+          [-vertX, vertZ],
+          [vertX, -vertZ],
+          [vertX, vertZ],
+        ];
+        return railEnds.map(([px, pz], j) => (
+          <InternalCornerSlotAtCorner
             key={`ics-rail-${li}-${j}`}
-            pillarX={px}
-            pillarZ={pz}
-            y={railBottom + p / 2}
-            beamAxis="depth"
+            cornerX={px}
+            cornerY={y}
+            cornerZ={innerPillarFaceZ(pz, p)}
+            armHx={0}
+            armHz={pz < 0 ? 1 : -1}
           />
-        )),
-      )}
+        ));
+      })}
       {railMeshes}
       {drawerMeshes}
       {[
@@ -700,7 +717,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        橙=内置角槽（立柱与横梁直角节点，两肢入槽）· 绿=滑块螺母 · 灰=滑轨 · 红=托梁
+        橙=内置角槽（立柱内壁与横梁阴角）· 绿=滑块螺母 · 灰=侧装滑轨 · 红=托梁
       </p>
     </div>
   );
