@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
-import { BomOverview } from "@/components/BomOverview";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
 import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
 import { CutListOverview } from "@/components/CutListOverview";
@@ -458,20 +457,6 @@ export function CalculatorApp() {
               </CardContent>
             </Card>
           </section>
-
-          <Collapsible>
-            <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-              <ChevronDown className="size-4" />
-              完整物料分类（备查）
-            </CollapsibleTrigger>
-            <CollapsibleContent className="pt-3">
-              <Card>
-                <CardContent className="pt-6">
-                  <BomOverview lines={result.lines} />
-                </CardContent>
-              </Card>
-            </CollapsibleContent>
-          </Collapsible>
         </div>
       </div>
     </div>
