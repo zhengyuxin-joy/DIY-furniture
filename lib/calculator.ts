@@ -7,8 +7,10 @@
 
 export const FRAME_PROFILE_MM = 20;
 
-/** 底框完整一圈 2020（含最底层前后宽梁）；各层托梁仅左右深向 */
-export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = true;
+/** 底框：最底层仅前后两根宽梁（√）；底层左右不设深向横梁（×） */
+export const CABINET_BOTTOM_WIDTH_BARS = true;
+/** 布局/侧视图用：底框占用 20mm 纵高 */
+export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = CABINET_BOTTOM_WIDTH_BARS;
 
 /** 图纸：内置 L 角件、1515 三通、滑轨紧固 */
 export const SCREWS_M5_PER_L_BRACKET = 2;
@@ -37,7 +39,7 @@ export function layoutDrawersAndRails(
 ): { drawerBottomY: number[]; railBottomY: number[] } {
   const drawerBottomY: number[] = [];
   const railBottomY: number[] = [];
-  let railBottom = CABINET_HAS_BOTTOM_HORIZONTAL_FRAME
+  let railBottom = CABINET_BOTTOM_WIDTH_BARS
     ? FRAME_PROFILE_MM + bottomGap
     : bottomGap;
   for (let i = 0; i < resolvedHeights.length; i++) {
@@ -401,7 +403,8 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   }
   const barAlongWidth = W - 2 * FRAME_PROFILE_MM;
   const barAlongLength = L - 2 * FRAME_PROFILE_MM;
-  const lengthBarCount = 2 * (count + 1);
+  /** 顶框深向 2 + 每层托梁左右各 1（底框无左右深梁） */
+  const lengthBarCount = 2 + 2 * count;
   const internalWidth = W - 2 * FRAME_PROFILE_MM;
   const drawerOuterWidth = internalWidth - 2 * slideThicknessPerSide;
   const drawerOuterDepth = L;
@@ -436,7 +439,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: `${round1(barAlongLength)} mm`,
       quantity: lengthBarCount,
       unit: "根",
-      note: `顶底框 4 + 抽屉托梁 ${lengthBarCount - 4}（每抽屉一层托梁，底框兼最下层滑道）`,
+      note: `顶框深向 2 + 托梁 ${2 * count}（底框仅前后宽梁，无底层左右深梁）`,
     },
     {
       category: "hardware",

@@ -47,7 +47,7 @@ export function CabinetFrontDiagram({
     blocks.push({
       y: yBottom,
       h: frameBand,
-      label: "底框2020",
+      label: "底框前后梁",
       kind: "gap",
     });
   }

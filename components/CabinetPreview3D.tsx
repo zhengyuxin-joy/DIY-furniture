@@ -224,11 +224,14 @@ function WireFrame({
   height,
   depth,
   openBottom = true,
+  openBottomSides = false,
 }: {
   width: number;
   height: number;
   depth: number;
   openBottom?: boolean;
+  /** 底面只画前后宽边，不画左右深边（底框无左右深梁） */
+  openBottomSides?: boolean;
 }) {
   const w = width / 1000;
   const h = height / 1000;
@@ -244,15 +247,29 @@ function WireFrame({
       new THREE.Vector3(w / 2, h, d / 2),
       new THREE.Vector3(-w / 2, h, d / 2),
     ];
+    const bottomLoop =
+      openBottom
+        ? []
+        : openBottomSides
+          ? [
+              [0, 1],
+              [2, 3],
+            ]
+          : [
+              [0, 1],
+              [1, 2],
+              [2, 3],
+              [3, 0],
+            ];
     const edges = [
-      ...(openBottom ? [] : [[0, 1], [1, 2], [2, 3], [3, 0]]),
+      ...bottomLoop,
       [4, 5], [5, 6], [6, 7], [7, 4],
       [0, 4], [1, 5], [2, 6], [3, 7],
     ] as [number, number][];
     const segs: THREE.Vector3[] = [];
     for (const [a, b] of edges) segs.push(corners[a], corners[b]);
     return segs;
-  }, [w, h, d, openBottom]);
+  }, [w, h, d, openBottom, openBottomSides]);
 
   return (
     <Line points={points} color="#64748b" lineWidth={1} segments transparent opacity={0.9} />
@@ -321,7 +338,13 @@ function CabinetScene({ input }: { input: CabinetInput }) {
 
   return (
     <group>
-      <WireFrame width={W} height={H} depth={L} openBottom={false} />
+      <WireFrame
+        width={W}
+        height={H}
+        depth={L}
+        openBottom={false}
+        openBottomSides
+      />
       {[[-vertX, -vertZ], [vertX, -vertZ], [vertX, vertZ], [-vertX, vertZ]].map(([x, z], i) => (
         <ProfileBox key={`vert-${i}`} size={[p, H, p]} position={[x, H / 2, z]} color="#94a3b8" />
       ))}
