@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BomOverview } from "@/components/BomOverview";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
 import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
+import { HardwareOverview } from "@/components/HardwareOverview";
 import { CutListOverview } from "@/components/CutListOverview";
 import {
   calculateCabinet,
@@ -383,7 +384,7 @@ export function CalculatorApp() {
                 <p className="text-[11px] leading-snug text-muted-foreground">
                   示范：滑轨固定在抽屉底部 1515 型材上；抽屉底 1515 与托梁 2020{" "}
                   中心线对齐（非整盒摞在梁上）。底隙 {input.bottomGap}
-                  mm（机架底部无横向底梁，立柱直连脚轮），托梁下沿 = 底隙。
+                  mm 在底框 2020 之上，最下层托梁下沿 = 20 + 底隙。
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
@@ -473,6 +474,7 @@ export function CalculatorApp() {
             </CardHeader>
             <CardContent>
               <CutListOverview profiles={profileCuts} panels={panelCuts} />
+              <HardwareOverview lines={result.lines} />
               <AcrylicPanelsDiagram panels={panelCuts} />
             </CardContent>
           </Card>

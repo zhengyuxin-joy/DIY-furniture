@@ -34,18 +34,31 @@ const tnut = result.lines.find((l) => l.name.includes("2020 滑块螺母"));
 assert(bracket?.quantity === 28, "corner brackets 28");
 assert(tnut?.quantity === 24, "frame T-nuts 24");
 
+const m5 = result.lines
+  .filter((l) => l.name.includes("M5") && l.spec.includes("角件"))
+  .reduce((s, l) => s + l.quantity, 0);
+const m4conn = result.lines
+  .filter((l) => l.name.includes("M4") && l.spec.includes("三通"))
+  .reduce((s, l) => s + l.quantity, 0);
+const cubes = result.lines
+  .filter((l) => l.name.includes("方形三通"))
+  .reduce((s, l) => s + l.quantity, 0);
+assert(m5 === 56, "M5 for L-brackets 2×28");
+assert(m4conn === 96, "M4 for cubes 24×4 drawers");
+assert(cubes === 32, "8 cubes per drawer × 4");
+
 const layout = layoutDrawersAndRails(
   [205, 102.5, 102.5, 102.5],
   10,
   7.5,
 );
-assert(layout.railBottomY[0] === 10, "first rail at bottom gap (no bottom chord)");
+assert(layout.railBottomY[0] === 30, "first rail above bottom frame (20+10)");
 assert(
-  layout.drawerBottomY[0] === 12.5,
-  "1515/2020 centerline align at bottom gap",
+  layout.drawerBottomY[0] === 32.5,
+  "1515/2020 centerline align (30 + (20-15)/2)",
 );
 assert(
-  result.layout.railHeightsFromBottom[0] === 10,
+  result.layout.railHeightsFromBottom[0] === 30,
   "layout exported to result",
 );
 

@@ -7,8 +7,16 @@
 
 export const FRAME_PROFILE_MM = 20;
 
-/** 示范结构：底部无横向底框，立柱 M6 直达脚轮；托梁从地面起算底隙 */
-export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = false;
+/** 底框完整一圈 2020（含最底层前后宽梁）；各层托梁仅左右深向 */
+export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = true;
+
+/** 图纸：内置 L 角件、1515 三通、滑轨紧固 */
+export const SCREWS_M5_PER_L_BRACKET = 2;
+export const DRAWER_CUBE_COUNT = 8;
+export const SCREWS_M4_PER_CUBE = 3;
+export const SCREWS_M4_PER_HANDLE = 2;
+export const SLIDE_TNUTS_2020_PER_RAIL = 3;
+export const SLIDE_TNUTS_1515_PER_DRAWER = 4;
 
 /**
  * 图纸：底隙在底框 2020 之上；最下层滑道托梁略高于底框前横梁。
@@ -251,10 +259,19 @@ export function computeSingleDrawer(
     },
     {
       category: "hardware",
-      name: "M4 螺丝",
-      spec: "连接三通",
-      quantity: 24,
+      name: "M4 内六角螺丝",
+      spec: "紧固 1515 三通",
+      quantity: DRAWER_CUBE_COUNT * SCREWS_M4_PER_CUBE,
       unit: "颗",
+      note: "竖向型材两端攻 M4 牙深 12mm",
+    },
+    {
+      category: "hardware",
+      name: "M4 内六角螺丝",
+      spec: "固定拉手",
+      quantity: SCREWS_M4_PER_HANDLE,
+      unit: "颗",
+      note: "正面宽型材 M5 过孔装 M4",
     },
     {
       category: "hardware",
@@ -275,8 +292,9 @@ export function computeSingleDrawer(
       category: "hardware",
       name: "1515 滑块螺母",
       spec: "预装入底部深向型材",
-      quantity: 4,
+      quantity: SLIDE_TNUTS_1515_PER_DRAWER,
       unit: "个",
+      note: "每副滑轨抽屉侧约 4 颗，随轨配螺丝",
     },
     {
       category: "panel",
@@ -301,6 +319,51 @@ export function computeSingleDrawer(
       quantity: 1,
       unit: "片",
       note: "四角各切 4×4 mm 缺口",
+    },
+  ];
+}
+
+/** 2020 机架专用五金（图纸 §1、角件 + 滑轨机架侧） */
+export function computeFrameHardwareLines(
+  drawerCount: number,
+  bracketTotal: number,
+  hardwareSpare: number,
+): BomLine[] {
+  const rails = Math.max(0, drawerCount) * 2;
+  const slideScrews = SLIDE_TNUTS_2020_PER_RAIL * rails;
+  const bracketScrews = bracketTotal * SCREWS_M5_PER_L_BRACKET;
+  return [
+    {
+      category: "hardware",
+      name: "M5 内六角螺丝",
+      spec: "紧固内置 L 角件",
+      quantity: bracketScrews,
+      unit: "颗",
+      note: `${SCREWS_M5_PER_L_BRACKET} 颗/角件 × ${bracketTotal} 个角件`,
+    },
+    {
+      category: "hardware",
+      name: "2020 滑块螺母（角件用）",
+      spec: "预装入立柱/横梁槽",
+      quantity: bracketScrews + hardwareSpare,
+      unit: "个",
+      note: "与 M5 角件螺丝配套；建议角件侧先于托梁侧装配",
+    },
+    {
+      category: "hardware",
+      name: "M6 内六角螺丝",
+      spec: "固定脚轮",
+      quantity: 4,
+      unit: "颗",
+      note: "立柱底攻 M6 牙；长度随脚轮螺杆",
+    },
+    {
+      category: "hardware",
+      name: "滑轨螺丝（机架侧）",
+      spec: "孔距随滑轨",
+      quantity: slideScrews,
+      unit: "颗",
+      note: `${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨 × ${rails} 侧轨；与托梁预装螺母同位`,
     },
   ];
 }
@@ -345,8 +408,10 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
 
   const cornerBrackets = 16;
   const railBrackets = 4 * Math.max(0, count - 1);
-  const bracketTotal = cornerBrackets + railBrackets + hardwareSpare;
-  const frameTNuts = 3 * 2 * count + hardwareSpare;
+  const bracketTotal = cornerBrackets + railBrackets;
+  const bracketWithSpare = bracketTotal + hardwareSpare;
+  const frameTNuts =
+    SLIDE_TNUTS_2020_PER_RAIL * 2 * count + hardwareSpare;
 
   const frameLines: BomLine[] = [
     {
@@ -377,12 +442,12 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       category: "hardware",
       name: "内置 L 角件",
       spec: "2020",
-      quantity: bracketTotal,
+      quantity: bracketWithSpare,
       unit: "个",
       note:
         hardwareSpare > 0
-          ? `角部 16 + 托梁端部 ${railBrackets}，另加备品 ${hardwareSpare}`
-          : `角部 16 + 托梁端部 ${railBrackets}（图纸建议 28+，+ 为自备余量）`,
+          ? `角部 16 + 托梁端 ${railBrackets}，另加备品 ${hardwareSpare}`
+          : `角部 16 + 托梁端 ${railBrackets}（图纸 28+）`,
     },
     {
       category: "hardware",
@@ -390,7 +455,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: "预装入深向托梁",
       quantity: frameTNuts,
       unit: "个",
-      note: `约 3 颗/根 × ${2 * count} 根托梁（图纸 24+）`,
+      note: `${SLIDE_TNUTS_2020_PER_RAIL} 颗/侧轨 × ${2 * count} 侧轨（图纸 24+）`,
     },
     {
       category: "hardware",
@@ -399,6 +464,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       quantity: 4,
       unit: "个",
     },
+    ...computeFrameHardwareLines(count, bracketTotal, hardwareSpare),
   ];
 
   const allDrawerLines: BomLine[] = [];

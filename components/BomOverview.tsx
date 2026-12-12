@@ -58,7 +58,11 @@ export function BomOverview({ lines }: { lines: BomLine[] }) {
         ))}
       </div>
 
-      <Accordion multiple defaultValue={["frame", "drawer"]} className="w-full">
+      <Accordion
+        multiple
+        defaultValue={["frame", "drawer", "hardware"]}
+        className="w-full"
+      >
         {groups.map(
           (g) =>
             g.lines.length > 0 && (
