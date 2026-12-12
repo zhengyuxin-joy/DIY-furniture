@@ -271,9 +271,16 @@ export function computeSingleDrawer(
       category: "drawer",
       name: "1515 铝型材（宽向）",
       spec: `${round1(profW)} mm`,
-      quantity: 4,
+      quantity: 3,
       unit: "根",
-      note: "其中 1 根为抽面：M5 过孔 ×2、孔距 96 mm（§13）",
+    },
+    {
+      category: "drawer",
+      name: "1515 铝型材（宽向·抽面）",
+      spec: `${round1(profW)} mm`,
+      quantity: 1,
+      unit: "根",
+      note: "M5 过孔 ×2、孔距 96 mm（§13）",
     },
     {
       category: "drawer",

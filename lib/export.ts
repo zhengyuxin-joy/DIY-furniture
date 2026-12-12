@@ -1,12 +1,12 @@
 import type { BomLine, CabinetInput, CalculationResult } from "./calculator";
 import { categoryLabel } from "./labels";
 import {
-  buildProfileMachining,
-  type ProfileMachiningRow,
+  buildProfileCutTable,
+  type ProfileCutTableRow,
 } from "./profileMachining";
 
-export type { ProfileMachiningRow };
-export { buildProfileMachining };
+export type { ProfileCutTableRow };
+export { buildProfileCutTable };
 
 export interface ProfileCutRow {
   series: "2020" | "1515";
@@ -143,13 +143,17 @@ export function cutListToCsv(
     ["铝型材切割单"],
     [`外廓 深×宽×高`, `${input.length}×${input.width}×${input.height} mm`],
     [],
-    ["型材系列", "名称", "切长(mm)", "数量", "备注"],
-    ...profiles.map((p) => [
+    ["步骤", "系列", "型材", "切长(mm)", "数量", "加工", "加工说明", "加工处数", "下料备注"],
+    ...buildProfileCutTable(profiles).map((p) => [
+      p.stepRef,
       p.series,
       p.name,
       p.lengthMm,
       p.quantity,
-      p.note ?? "",
+      p.operation,
+      p.machiningDetail,
+      p.machiningSiteCount ?? "",
+      p.cutNote ?? "",
     ]),
     [],
     ["亚克力切割单"],
@@ -163,26 +167,6 @@ export function cutListToCsv(
       p.note ?? "",
     ]),
   ];
-
-  const machining = buildProfileMachining(
-    result.layout.resolvedDrawerHeights.length,
-  );
-  if (machining.length > 0) {
-    sections.push(
-      [],
-      ["型材加工（攻丝/钻孔）"],
-      ["步骤", "系列", "型材", "加工", "说明", "根数", "加工次数"],
-      ...machining.map((m) => [
-        m.stepRef,
-        m.series,
-        m.profileName,
-        m.operation,
-        m.detail,
-        m.quantityBars,
-        m.quantitySites,
-      ]),
-    );
-  }
 
   const profileTotal = profiles.reduce(
     (s, p) => s + p.lengthMm * p.quantity,

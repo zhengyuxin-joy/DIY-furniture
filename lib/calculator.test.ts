@@ -7,7 +7,8 @@ import {
   layoutDrawersAndRails,
   matchesExampleBom,
 } from "./calculator";
-import { buildProfileMachining } from "./profileMachining";
+import { buildProfileCutTable } from "./profileMachining";
+import { buildProfileCutList } from "./export";
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg);
@@ -85,15 +86,18 @@ assert(
   "cube screws bundled with connectors",
 );
 
-const machining = buildProfileMachining(4);
-assert(
-  machining.find((m) => m.profileName === "立柱")?.quantitySites === 4,
-  "M6 tap on 4 posts",
+const profileTable = buildProfileCutTable(buildProfileCutList(result.lines));
+const post = profileTable.find((r) => r.name.includes("立柱"));
+const vert175 = profileTable.find(
+  (r) => r.name.includes("竖向") && r.lengthMm === 175,
 );
+const frontBar = profileTable.find((r) => r.name.includes("抽面"));
+assert(post?.operation === "攻丝" && post.machiningSiteCount === 4, "M6 tap 4 posts");
 assert(
-  machining.find((m) => m.profileName === "竖向型材")?.quantityBars === 16,
-  "vertical 1515 tap both ends",
+  vert175?.machiningSiteCount === 8,
+  "4 large vertical bars × 2 ends",
 );
+assert(frontBar?.operation === "钻孔", "front width bar holes");
 
 const layout = layoutDrawersAndRails(
   [205, 102.5, 102.5, 102.5],
