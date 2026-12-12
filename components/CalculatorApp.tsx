@@ -103,27 +103,78 @@ function inputsPending(a: CabinetInput, b: CabinetInput): boolean {
   return keys.some((k) => a[k] !== b[k]);
 }
 
+type NumField = {
+  [K in keyof CabinetInput]: CabinetInput[K] extends number ? K : never;
+}[keyof CabinetInput];
+
+function mergeNumFieldText(
+  base: CabinetInput,
+  text: Partial<Record<NumField, string>>,
+): CabinetInput {
+  const out = { ...base };
+  for (const k of Object.keys(text) as NumField[]) {
+    const raw = text[k];
+    if (raw === undefined || raw === "" || raw === "-" || raw === ".") continue;
+    const n = Number(raw);
+    if (!Number.isNaN(n)) out[k] = n;
+  }
+  return out;
+}
+
 export function CalculatorApp() {
   const [appliedInput, setAppliedInput] = useState<CabinetInput>(() =>
     finalizeInputFromDraft(EXAMPLE_INPUT),
   );
   const [draftInput, setDraftInput] = useState<CabinetInput>(EXAMPLE_INPUT);
+  const [numFieldText, setNumFieldText] = useState<
+    Partial<Record<NumField, string>>
+  >({});
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
+  const mergedDraftInput = useMemo(
+    () => mergeNumFieldText(draftInput, numFieldText),
+    [draftInput, numFieldText],
+  );
+
   const draftFinal = useMemo(
-    () => finalizeInputFromDraft(draftInput),
-    [draftInput],
+    () => finalizeInputFromDraft(mergedDraftInput),
+    [mergedDraftInput],
   );
 
   const pendingApply = useMemo(
-    () => inputsPending(appliedInput, draftFinal),
-    [appliedInput, draftFinal],
+    () =>
+      inputsPending(appliedInput, draftFinal) ||
+      Object.keys(numFieldText).length > 0,
+    [appliedInput, draftFinal, numFieldText],
   );
 
   const applyDraft = useCallback(() => {
-    setAppliedInput(draftFinal);
-    setDraftInput(draftFinal);
-  }, [draftFinal]);
+    const final = finalizeInputFromDraft(mergedDraftInput);
+    setAppliedInput(final);
+    setDraftInput(final);
+    setNumFieldText({});
+  }, [mergedDraftInput]);
+
+  const numDisplay = (key: NumField) =>
+    numFieldText[key] ?? String(draftInput[key]);
+
+  const onNumFieldChange = (key: NumField, value: string) => {
+    if (value !== "" && !/^-?\d*\.?\d*$/.test(value)) return;
+    setNumFieldText((prev) => ({ ...prev, [key]: value }));
+    if (value !== "" && value !== "-" && value !== ".") {
+      const n = Number(value);
+      if (!Number.isNaN(n)) setDraftInput((prev) => ({ ...prev, [key]: n }));
+    }
+  };
+
+  const onNumFieldBlur = (key: NumField) => {
+    setNumFieldText((prev) => {
+      if (prev[key] === undefined) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const result = useMemo(
     () => calculateCabinet(appliedInput),
@@ -147,24 +198,22 @@ export function CalculatorApp() {
     [result.lines],
   );
 
-  const setDraftNum = (key: keyof CabinetInput, value: string) => {
-    const n = Number(value);
-    if (!Number.isNaN(n)) setDraftInput((prev) => ({ ...prev, [key]: n }));
-  };
-
   const loadExample = () => {
     const next = finalizeInputFromDraft(EXAMPLE_INPUT);
     setAppliedInput(next);
     setDraftInput(EXAMPLE_INPUT);
+    setNumFieldText({});
   };
 
   const { length: L, width: W, height: H } = appliedInput;
   const previewNetHeight = availableDrawerStackHeight(draftFinal);
   const previewHeightsText = draftFinal.drawerHeights.join(" / ");
-  const draftInternalW = draftInput.width - 40;
+  const draftInternalW = mergedDraftInput.width - 40;
   const draftDrawerOuterW =
-    draftInternalW - 2 * draftInput.slideThicknessPerSide;
-  const slidePresetId = slidePresetIdForGap(draftInput.slideThicknessPerSide);
+    draftInternalW - 2 * mergedDraftInput.slideThicknessPerSide;
+  const slidePresetId = slidePresetIdForGap(
+    mergedDraftInput.slideThicknessPerSide,
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
@@ -215,8 +264,10 @@ export function CalculatorApp() {
                 <Input
                   id="length"
                   type="number"
-                  value={draftInput.length}
-                  onChange={(e) => setDraftNum("length", e.target.value)}
+                  inputMode="decimal"
+                  value={numDisplay("length")}
+                  onChange={(e) => onNumFieldChange("length", e.target.value)}
+                  onBlur={() => onNumFieldBlur("length")}
                   className="h-9 font-mono"
                 />
               </div>
@@ -227,8 +278,10 @@ export function CalculatorApp() {
                 <Input
                   id="width"
                   type="number"
-                  value={draftInput.width}
-                  onChange={(e) => setDraftNum("width", e.target.value)}
+                  inputMode="decimal"
+                  value={numDisplay("width")}
+                  onChange={(e) => onNumFieldChange("width", e.target.value)}
+                  onBlur={() => onNumFieldBlur("width")}
                   className="h-9 font-mono"
                 />
               </div>
@@ -239,8 +292,10 @@ export function CalculatorApp() {
                 <Input
                   id="height"
                   type="number"
-                  value={draftInput.height}
-                  onChange={(e) => setDraftNum("height", e.target.value)}
+                  inputMode="decimal"
+                  value={numDisplay("height")}
+                  onChange={(e) => onNumFieldChange("height", e.target.value)}
+                  onBlur={() => onNumFieldBlur("height")}
                   className="h-9 font-mono"
                 />
               </div>
@@ -275,8 +330,10 @@ export function CalculatorApp() {
                 <Input
                   type="number"
                   min={1}
-                  value={draftInput.drawerCount}
-                  onChange={(e) => setDraftNum("drawerCount", e.target.value)}
+                  inputMode="numeric"
+                  value={numDisplay("drawerCount")}
+                  onChange={(e) => onNumFieldChange("drawerCount", e.target.value)}
+                  onBlur={() => onNumFieldBlur("drawerCount")}
                   className="h-9"
                 />
               </div>
@@ -286,11 +343,13 @@ export function CalculatorApp() {
                   <Input
                     type="number"
                     step={0.1}
-                    value={draftInput.bottomDrawerWeight}
-                    onChange={(e) =>
-                      setDraftNum("bottomDrawerWeight", e.target.value)
-                    }
-                    className="h-9"
+                      inputMode="decimal"
+                      value={numDisplay("bottomDrawerWeight")}
+                      onChange={(e) =>
+                        onNumFieldChange("bottomDrawerWeight", e.target.value)
+                      }
+                      onBlur={() => onNumFieldBlur("bottomDrawerWeight")}
+                      className="h-9"
                   />
                 </div>
               )}
@@ -333,16 +392,18 @@ export function CalculatorApp() {
                 <Input
                   type="number"
                   step={0.1}
-                  value={draftInput.slideThicknessPerSide}
+                  inputMode="decimal"
+                  value={numDisplay("slideThicknessPerSide")}
                   onChange={(e) =>
-                    setDraftNum("slideThicknessPerSide", e.target.value)
+                    onNumFieldChange("slideThicknessPerSide", e.target.value)
                   }
+                  onBlur={() => onNumFieldBlur("slideThicknessPerSide")}
                   className="h-9 font-mono"
                 />
                 <p className="text-[11px] leading-snug text-muted-foreground">
                   按滑轨说明书填写：净宽 {draftInternalW} mm → 抽屉外宽约{" "}
                   <span className="font-mono">{Math.round(draftDrawerOuterW)}</span>{" "}
-                  mm（两侧各留 {draftInput.slideThicknessPerSide} mm）
+                  mm（两侧各留 {mergedDraftInput.slideThicknessPerSide} mm）
                 </p>
               </div>
             </div>
@@ -355,10 +416,12 @@ export function CalculatorApp() {
                   <Input
                     type="number"
                     step={0.5}
-                    value={draftInput.handleHoleSpacingMm}
+                    inputMode="decimal"
+                    value={numDisplay("handleHoleSpacingMm")}
                     onChange={(e) =>
-                      setDraftNum("handleHoleSpacingMm", e.target.value)
+                      onNumFieldChange("handleHoleSpacingMm", e.target.value)
                     }
+                    onBlur={() => onNumFieldBlur("handleHoleSpacingMm")}
                     className="h-9 font-mono"
                   />
                 </div>
@@ -367,8 +430,12 @@ export function CalculatorApp() {
                   <Input
                     type="number"
                     step={1}
-                    value={draftInput.handleLengthMm}
-                    onChange={(e) => setDraftNum("handleLengthMm", e.target.value)}
+                    inputMode="decimal"
+                    value={numDisplay("handleLengthMm")}
+                    onChange={(e) =>
+                      onNumFieldChange("handleLengthMm", e.target.value)
+                    }
+                    onBlur={() => onNumFieldBlur("handleLengthMm")}
                     className="h-9 font-mono"
                   />
                 </div>
@@ -393,8 +460,12 @@ export function CalculatorApp() {
                     <Label className="text-xs">脚轮高</Label>
                     <Input
                       type="number"
-                      value={draftInput.casterHeight}
-                      onChange={(e) => setDraftNum("casterHeight", e.target.value)}
+                      inputMode="decimal"
+                      value={numDisplay("casterHeight")}
+                      onChange={(e) =>
+                        onNumFieldChange("casterHeight", e.target.value)
+                      }
+                      onBlur={() => onNumFieldBlur("casterHeight")}
                       className="h-9"
                     />
                   </div>
@@ -404,8 +475,10 @@ export function CalculatorApp() {
                     <Label className="text-xs">顶隙</Label>
                     <Input
                       type="number"
-                      value={draftInput.topGap}
-                      onChange={(e) => setDraftNum("topGap", e.target.value)}
+                      inputMode="decimal"
+                      value={numDisplay("topGap")}
+                      onChange={(e) => onNumFieldChange("topGap", e.target.value)}
+                      onBlur={() => onNumFieldBlur("topGap")}
                       className="h-9"
                     />
                   </div>
@@ -413,8 +486,12 @@ export function CalculatorApp() {
                     <Label className="text-xs">底隙</Label>
                     <Input
                       type="number"
-                      value={draftInput.bottomGap}
-                      onChange={(e) => setDraftNum("bottomGap", e.target.value)}
+                      inputMode="decimal"
+                      value={numDisplay("bottomGap")}
+                      onChange={(e) =>
+                        onNumFieldChange("bottomGap", e.target.value)
+                      }
+                      onBlur={() => onNumFieldBlur("bottomGap")}
                       className="h-9"
                     />
                   </div>
@@ -422,10 +499,12 @@ export function CalculatorApp() {
                     <Label className="text-xs">层间距</Label>
                     <Input
                       type="number"
-                      value={draftInput.gapBetweenDrawers}
+                      inputMode="decimal"
+                      value={numDisplay("gapBetweenDrawers")}
                       onChange={(e) =>
-                        setDraftNum("gapBetweenDrawers", e.target.value)
+                        onNumFieldChange("gapBetweenDrawers", e.target.value)
                       }
+                      onBlur={() => onNumFieldBlur("gapBetweenDrawers")}
                       className="h-9"
                     />
                   </div>
