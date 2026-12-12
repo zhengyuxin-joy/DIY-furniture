@@ -12,90 +12,6 @@ function fmt(n: number): string {
   return n.toFixed(2);
 }
 
-function ProfileBar({
-  x,
-  y,
-  w,
-  h,
-  hatchId,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  hatchId: string;
-}) {
-  return (
-    <rect
-      x={x}
-      y={y}
-      width={w}
-      height={h}
-      fill={`url(#${hatchId})`}
-      stroke="#64748b"
-      strokeWidth={1}
-    />
-  );
-}
-
-function DrawerFrontPanel({
-  x,
-  y,
-  w,
-  h,
-  notch,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  notch: number;
-}) {
-  const handleW = w * 0.36;
-  const handleH = Math.max(3, h * 0.08);
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={w}
-        height={h}
-        fill="#dce9f4"
-        fillOpacity={0.92}
-        stroke="#64748b"
-        strokeWidth={1}
-      />
-      {[
-        [0, 0],
-        [w - notch, 0],
-        [w - notch, h - notch],
-        [0, h - notch],
-      ].map(([nx, ny], i) => (
-        <rect
-          key={i}
-          x={x + nx}
-          y={y + ny}
-          width={notch}
-          height={notch}
-          fill="#f8fafc"
-          stroke="#dc2626"
-          strokeWidth={0.6}
-        />
-      ))}
-      <rect
-        x={x + (w - handleW) / 2}
-        y={y + h * 0.12}
-        width={handleW}
-        height={handleH}
-        rx={handleH / 2}
-        fill="#94a3b8"
-        stroke="#475569"
-        strokeWidth={0.6}
-      />
-    </g>
-  );
-}
-
 export function CabinetFrontDiagram({
   input,
   result,
@@ -110,67 +26,39 @@ export function CabinetFrontDiagram({
     width: W,
     topGap,
     bottomGap,
-    gapBetweenDrawers,
     slideThicknessPerSide,
     casterHeight,
   } = input;
   const heights = result.layout.resolvedDrawerHeights;
+  const drawerBottoms = result.layout.drawerBottomsFromBottom;
   const railBottoms = result.layout.railHeightsFromBottom;
   const outerW = result.drawer.outerWidth;
 
-  const layout = useMemo(() => {
-    const padL = 72;
-    const padR = 64;
-    const padT = 28;
-    const padB = 52 + Math.min(casterHeight * 0.35, 22);
-    const s = 340 / W;
+  const g = useMemo(() => {
+    const padL = 78;
+    const padR = 70;
+    const padT = 32;
+    const padB = 48;
+    const s = 360 / H;
     const frameW = W * s;
     const p = FRAME_PROFILE_MM * s;
-    const innerW = frameW - 2 * p;
-    const drawerW = outerW * s;
     const slide = slideThicknessPerSide * s;
+    const drawerW = outerW * s;
+    const innerW = frameW - 2 * p;
     const fx = padL;
     const fy = padT;
     const totalH = H * s;
-    const notch = Math.max(2, PANEL_CORNER_NOTCH_MM * s * 0.85);
+    const notch = Math.max(2.5, PANEL_CORNER_NOTCH_MM * s * 0.9);
+    const physToSvgY = (yFromBottom: number) => fy + totalH - yFromBottom * s;
 
-    type Seg =
-      | { kind: "frame-bottom" | "frame-top"; y: number; h: number }
-      | { kind: "gap"; y: number; h: number; mm: number }
-      | { kind: "drawer"; y: number; h: number; mm: number; i: number };
+    const railCenters = railBottoms.map((rb) => rb + FRAME_PROFILE_MM / 2);
+    const railPitches = railCenters.slice(1).map((rc, i) => rc - railCenters[i]!);
 
-    const segs: Seg[] = [];
-    let y = fy + totalH;
-
-    if (CABINET_HAS_BOTTOM_HORIZONTAL_FRAME) {
-      y -= p;
-      segs.push({ kind: "frame-bottom", y, h: p });
-    }
-    y -= bottomGap * s;
-    segs.push({ kind: "gap", y, h: bottomGap * s, mm: bottomGap });
-
-    heights.forEach((dh, i) => {
-      y -= dh * s;
-      segs.push({ kind: "drawer", y, h: dh * s, mm: dh, i });
-      if (i < heights.length - 1) {
-        y -= gapBetweenDrawers * s;
-        segs.push({
-          kind: "gap",
-          y,
-          h: gapBetweenDrawers * s,
-          mm: gapBetweenDrawers,
-        });
-      }
-    });
-
-    y -= topGap * s;
-    segs.push({ kind: "gap", y, h: topGap * s, mm: topGap });
-    y -= p;
-    segs.push({ kind: "frame-top", y, h: p });
-
-    const railYs = railBottoms.map(
-      (rb) => fy + totalH - rb * s - (FRAME_PROFILE_MM * s) / 2,
-    );
+    const drawerLeft = fx + p + slide;
+    const topPitch =
+      heights.length > 0
+        ? heights[heights.length - 1]! + input.gapBetweenDrawers
+        : 0;
 
     return {
       padL,
@@ -186,50 +74,67 @@ export function CabinetFrontDiagram({
       slide,
       totalH,
       notch,
-      segs,
-      railYs,
-      leftPitch,
-      viewW: padL + frameW + padR + 20,
-      viewH: padT + totalH + padB,
+      physToSvgY,
+      railCenters,
+      railPitches,
+      topPitch,
+      drawerLeft,
+      viewW: padL + frameW + padR + 16,
+      viewH: padT + totalH + padB + casterHeight * s * 0.4,
     };
   }, [
     H,
     W,
     topGap,
-    bottomGap,
-    gapBetweenDrawers,
+    outerW,
     slideThicknessPerSide,
     casterHeight,
-    heights,
     railBottoms,
-    outerW,
+    heights,
+    drawerBottoms,
   ]);
 
   const dimV = (
     x: number,
-    y0: number,
-    y1: number,
+    yLo: number,
+    yHi: number,
     label: string,
-    right = false,
+    right: boolean,
   ) => {
-    const ext = 6;
-    const off = right ? 14 : -14;
+    const y0 = Math.min(yLo, yHi);
+    const y1 = Math.max(yLo, yHi);
+    const ext = 5;
+    const off = right ? 12 : -12;
     return (
-      <g className="font-mono text-[10px] fill-foreground" key={`${x}-${y0}-${label}`}>
-        <line x1={x} y1={y0} x2={x + (right ? ext : -ext)} y2={y0} stroke="currentColor" strokeWidth={0.7} />
-        <line x1={x} y1={y1} x2={x + (right ? ext : -ext)} y2={y1} stroke="currentColor" strokeWidth={0.7} />
+      <g className="font-mono text-[10px] fill-foreground">
+        <line
+          x1={x}
+          y1={y0}
+          x2={x + (right ? ext : -ext)}
+          y2={y0}
+          stroke="currentColor"
+          strokeWidth={0.65}
+        />
+        <line
+          x1={x}
+          y1={y1}
+          x2={x + (right ? ext : -ext)}
+          y2={y1}
+          stroke="currentColor"
+          strokeWidth={0.65}
+        />
         <line
           x1={x + off}
           y1={y0}
           x2={x + off}
           y2={y1}
           stroke="currentColor"
-          strokeWidth={0.8}
+          strokeWidth={0.75}
           markerStart={`url(#${arrowId})`}
           markerEnd={`url(#${arrowId})`}
         />
         <text
-          x={x + off + (right ? 4 : -4)}
+          x={x + off + (right ? 3 : -3)}
           y={(y0 + y1) / 2}
           textAnchor={right ? "start" : "end"}
           dominantBaseline="middle"
@@ -243,10 +148,10 @@ export function CabinetFrontDiagram({
   return (
     <figure className="w-full">
       <svg
-        viewBox={`0 0 ${layout.viewW} ${layout.viewH}`}
-        className="mx-auto w-full max-h-[min(480px,55vh)]"
+        viewBox={`0 0 ${g.viewW} ${g.viewH}`}
+        className="mx-auto w-full max-h-[min(500px,58vh)]"
         role="img"
-        aria-label="柜体 CAD 正面图"
+        aria-label="柜体正面 CAD"
       >
         <defs>
           <marker
@@ -271,158 +176,220 @@ export function CabinetFrontDiagram({
         </defs>
 
         {/* 立柱 */}
-        <ProfileBar
-          hatchId={hatchId}
-          x={layout.fx}
-          y={layout.fy}
-          w={layout.p}
-          h={layout.totalH}
+        <rect
+          x={g.fx}
+          y={g.fy}
+          width={g.p}
+          height={g.totalH}
+          fill={`url(#${hatchId})`}
+          stroke="#64748b"
         />
-        <ProfileBar
-          hatchId={hatchId}
-          x={layout.fx + layout.frameW - layout.p}
-          y={layout.fy}
-          w={layout.p}
-          h={layout.totalH}
+        <rect
+          x={g.fx + g.frameW - g.p}
+          y={g.fy}
+          width={g.p}
+          height={g.totalH}
+          fill={`url(#${hatchId})`}
+          stroke="#64748b"
         />
-        {/* 顶/底框前梁 */}
-        <ProfileBar
-          hatchId={hatchId}
-          x={layout.fx + layout.p}
-          y={layout.fy}
-          w={layout.innerW}
-          h={layout.p}
+        {/* 顶、底前横梁 */}
+        <rect
+          x={g.fx + g.p}
+          y={g.fy}
+          width={g.innerW}
+          height={g.p}
+          fill={`url(#${hatchId})`}
+          stroke="#64748b"
+        />
+        <rect
+          x={g.fx + g.p}
+          y={g.fy + g.totalH - g.p}
+          width={g.innerW}
+          height={g.p}
+          fill={`url(#${hatchId})`}
+          stroke="#64748b"
         />
 
-        {/* 侧托梁（正面看为左右短线） */}
-        {layout.railYs.map((ry, i) => (
-          <g key={`rail-${i}`}>
-            <rect
-              x={layout.fx}
-              y={ry - 1.5}
-              width={layout.p}
-              height={3}
-              fill="#dc2626"
-            />
-            <rect
-              x={layout.fx + layout.frameW - layout.p}
-              y={ry - 1.5}
-              width={layout.p}
-              height={3}
-              fill="#dc2626"
-            />
-          </g>
-        ))}
-
-        {layout.segs.map((seg, idx) => {
-          if (seg.kind === "drawer") {
-            const dx = layout.fx + layout.p + layout.slide;
-            return (
-              <DrawerFrontPanel
-                key={idx}
-                x={dx}
-                y={seg.y}
-                w={layout.drawerW}
-                h={seg.h}
-                notch={layout.notch}
-              />
-            );
-          }
-          if (seg.kind === "gap" && seg.mm > 0) {
-            return (
-              <line
-                key={idx}
-                x1={layout.fx + layout.p}
-                x2={layout.fx + layout.frameW - layout.p}
-                y1={seg.y}
-                y2={seg.y}
-                stroke="#f59e0b"
-                strokeWidth={0.8}
-                strokeDasharray="3 2"
-                opacity={0.7}
-              />
-            );
-          }
-          return null;
-        })}
-
-        {/* 脚轮示意 */}
-        {[0, 1].map((i) => {
-          const cx =
-            i === 0 ? layout.fx + layout.p / 2 : layout.fx + layout.frameW - layout.p / 2;
-          const cy = layout.fy + layout.totalH + 10;
+        {/* 每层托梁中心线（正面看为左右立柱上的红标 + 向内短线） */}
+        {g.railCenters.map((rc, i) => {
+          const sy = g.physToSvgY(rc);
           return (
-            <g key={`caster-${i}`}>
-              <circle cx={cx} cy={cy} r={5} fill="#e2e8f0" stroke="#94a3b8" />
-              <circle cx={cx} cy={cy} r={2} fill="#64748b" />
+            <g key={`rail-${i}`}>
+              <line
+                x1={g.fx + g.p}
+                y1={sy}
+                x2={g.fx + g.frameW - g.p}
+                y2={sy}
+                stroke="#ef4444"
+                strokeWidth={1}
+                opacity={0.85}
+              />
+              <rect
+                x={g.fx}
+                y={sy - 1.8}
+                width={g.p}
+                height={3.6}
+                fill="#dc2626"
+              />
+              <rect
+                x={g.fx + g.frameW - g.p}
+                y={sy - 1.8}
+                width={g.p}
+                height={3.6}
+                fill="#dc2626"
+              />
             </g>
           );
         })}
 
-        {/* 右：总高 + 各抽屉外廓高 */}
+        {/* 抽屉外廓（与 layout 一致，非手算叠放） */}
+        {heights.map((dh, i) => {
+          const db = drawerBottoms[i] ?? 0;
+          const y = g.physToSvgY(db + dh);
+          const h = dh * (g.totalH / H);
+          const handleW = g.drawerW * 0.38;
+          const handleH = Math.max(3, h * 0.07);
+          return (
+            <g key={`dr-${i}`}>
+              <rect
+                x={g.drawerLeft}
+                y={y}
+                width={g.drawerW}
+                height={h}
+                fill="#e8f4fc"
+                stroke="#475569"
+                strokeWidth={0.9}
+              />
+              {[
+                [0, 0],
+                [g.drawerW - g.notch, 0],
+                [g.drawerW - g.notch, h - g.notch],
+                [0, h - g.notch],
+              ].map(([nx, ny], j) => (
+                <rect
+                  key={j}
+                  x={g.drawerLeft + nx}
+                  y={y + ny}
+                  width={g.notch}
+                  height={g.notch}
+                  fill="#fff"
+                  stroke="#dc2626"
+                  strokeWidth={0.5}
+                />
+              ))}
+              <rect
+                x={g.drawerLeft + (g.drawerW - handleW) / 2}
+                y={y + h * 0.14}
+                width={handleW}
+                height={handleH}
+                rx={handleH / 2}
+                fill="#b8c5d1"
+                stroke="#64748b"
+                strokeWidth={0.5}
+              />
+            </g>
+          );
+        })}
+
+        {/* 底隙 / 顶隙标注线 */}
+        {CABINET_HAS_BOTTOM_HORIZONTAL_FRAME && (
+          <line
+            x1={g.fx + g.p + 8}
+            x2={g.fx + g.frameW - g.p - 8}
+            y1={g.physToSvgY(FRAME_PROFILE_MM + bottomGap)}
+            y2={g.physToSvgY(FRAME_PROFILE_MM + bottomGap)}
+            stroke="#f59e0b"
+            strokeWidth={0.7}
+            strokeDasharray="4 3"
+          />
+        )}
+        <line
+          x1={g.fx + g.p + 8}
+          x2={g.fx + g.frameW - g.p - 8}
+          y1={g.physToSvgY(H - FRAME_PROFILE_MM - topGap)}
+          y2={g.physToSvgY(H - FRAME_PROFILE_MM - topGap)}
+          stroke="#f59e0b"
+          strokeWidth={0.7}
+          strokeDasharray="4 3"
+        />
+
+        {/* 脚轮 */}
+        {[0, 1].map((i) => {
+          const cx = i === 0 ? g.fx + g.p / 2 : g.fx + g.frameW - g.p / 2;
+          const cy = g.fy + g.totalH + 11;
+          return (
+            <g key={`wh-${i}`}>
+              <circle cx={cx} cy={cy} r={5.5} fill="#edf2f7" stroke="#94a3b8" />
+              <circle cx={cx} cy={cy} r={2} fill="#475569" />
+            </g>
+          );
+        })}
+
+        {/* 右：总高 + 各抽屉外廓 H */}
         {dimV(
-          layout.fx + layout.frameW + 18,
-          layout.fy,
-          layout.fy + layout.totalH,
+          g.fx + g.frameW + 16,
+          g.fy,
+          g.fy + g.totalH,
           fmt(H),
           true,
         )}
-        {layout.segs
-          .filter((s): s is Extract<typeof s, { kind: "drawer" }> => s.kind === "drawer")
-          .map((s) =>
-            dimV(
-              layout.fx + layout.frameW + 36,
-              s.y,
-              s.y + s.h,
-              fmt(s.mm),
-              true,
-            ),
-          )}
-
-        {/* 左：节距 = 抽高 + 层隙 */}
-        {(() => {
-          const drawers = layout.segs.filter(
-            (s): s is Extract<typeof s, { kind: "drawer" }> => s.kind === "drawer",
+        {heights.map((dh, i) => {
+          const db = drawerBottoms[i] ?? 0;
+          return dimV(
+            g.fx + g.frameW + 32,
+            g.physToSvgY(db + dh),
+            g.physToSvgY(db),
+            fmt(dh),
+            true,
           );
-          return drawers.map((d, i) => {
-            if (i >= drawers.length - 1) return null;
-            const yBottom = d.y;
-            const yTopNext = drawers[i + 1].y + drawers[i + 1].h;
-            const pitch = heights[i] + gapBetweenDrawers;
-            return dimV(layout.fx - 14 - i * 6, yTopNext, yBottom, fmt(pitch), false);
-          });
-        })()}
+        })}
 
-        {/* 横向：滑轨隙 13 + 抽屉 274 */}
+        {/* 左：托梁中心距（下图 110 / 212.5） */}
+        {g.railPitches.map((pitch, i) => {
+          const yA = g.physToSvgY(g.railCenters[i]!);
+          const yB = g.physToSvgY(g.railCenters[i + 1]!);
+          return dimV(g.fx - 14 - i * 5, yA, yB, fmt(pitch), false);
+        })}
+        {g.topPitch > 1 && (
+          dimV(
+            g.fx - 14,
+            g.physToSvgY(H - FRAME_PROFILE_MM - topGap),
+            g.physToSvgY(g.railCenters[g.railCenters.length - 1]!),
+            fmt(g.topPitch),
+            false,
+          )
+        )}
+
+        {/* 上：13 + 274 */}
         <g className="font-mono text-[10px] fill-foreground">
-          <line
-            x1={layout.fx + layout.p}
-            y1={layout.fy - 8}
-            x2={layout.fx + layout.p + layout.slide}
-            y2={layout.fy - 8}
-            stroke="currentColor"
-            strokeWidth={0.7}
-          />
           <text
-            x={layout.fx + layout.p + layout.slide / 2}
-            y={layout.fy - 12}
+            x={g.fx + g.p + g.slide / 2}
+            y={g.fy - 18}
             textAnchor="middle"
           >
             {fmt(slideThicknessPerSide)}
           </text>
           <line
-            x1={layout.fx + layout.p + layout.slide}
-            y1={layout.fy - 18}
-            x2={layout.fx + layout.p + layout.slide + layout.drawerW}
-            y2={layout.fy - 18}
+            x1={g.fx + g.p}
+            y1={g.fy - 12}
+            x2={g.fx + g.p + g.slide}
+            y2={g.fy - 12}
+            stroke="currentColor"
+            strokeWidth={0.7}
+          />
+          <line
+            x1={g.drawerLeft}
+            y1={g.fy - 26}
+            x2={g.drawerLeft + g.drawerW}
+            y2={g.fy - 26}
             stroke="currentColor"
             strokeWidth={0.8}
             markerStart={`url(#${arrowId})`}
             markerEnd={`url(#${arrowId})`}
           />
           <text
-            x={layout.fx + layout.p + layout.slide + layout.drawerW / 2}
-            y={layout.fy - 22}
+            x={g.drawerLeft + g.drawerW / 2}
+            y={g.fy - 30}
             textAnchor="middle"
           >
             {fmt(outerW)}
@@ -430,7 +397,7 @@ export function CabinetFrontDiagram({
         </g>
       </svg>
       <figcaption className="text-center text-xs text-muted-foreground">
-        CAD 式正面（ Hatch=2020 · 浅蓝=抽屉正面/亚克力示意 · 红=托梁 · 角块=4×4 切角）
+        正视（与 §6 同一套 layout：托梁中心距、抽屉外廓高、274 宽）
       </figcaption>
     </figure>
   );
