@@ -6,6 +6,28 @@
  */
 
 export const FRAME_PROFILE_MM = 20;
+
+/**
+ * 图纸：底隙在底框 2020 之上；最下层滑道托梁略高于底框前横梁。
+ * 返回每层抽屉外廓底边、滑道托梁底边（自机架内底 0 起算，mm）。
+ */
+export function layoutDrawersAndRails(
+  resolvedHeights: number[],
+  bottomGap: number,
+  gapBetweenDrawers: number,
+): { drawerBottomY: number[]; railBottomY: number[] } {
+  const drawerBottomY: number[] = [];
+  const railBottomY: number[] = [];
+  let railBottom = FRAME_PROFILE_MM + bottomGap;
+  for (let i = 0; i < resolvedHeights.length; i++) {
+    railBottomY.push(railBottom);
+    drawerBottomY.push(railBottom + FRAME_PROFILE_MM);
+    railBottom +=
+      resolvedHeights[i] +
+      (i < resolvedHeights.length - 1 ? gapBetweenDrawers : 0);
+  }
+  return { drawerBottomY, railBottomY };
+}
 export const DRAWER_PROFILE_MM = 15;
 export const CONNECTOR_MM = 15;
 /** 宽/深方向：每边嵌入槽约 4mm，板材总长 +8（图纸 244→252、490→498） */
@@ -71,7 +93,10 @@ export interface CalculationResult {
     groups: DrawerGroup[];
   };
   layout: {
+    /** 滑道托梁底边高度（自下往上，与 3D 红梁一致） */
     railHeightsFromBottom: number[];
+    /** 抽屉外廓底边（坐在托梁顶面，滑轨底固定） */
+    drawerBottomsFromBottom: number[];
     totalHeightWithCasters: number;
     drawerStackHeight: number;
     heightRemaining: number;
@@ -381,7 +406,12 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
   const drawerStackHeight =
     resolvedHeights.reduce((s, h) => s + h, 0) +
     gapBetweenDrawers * Math.max(0, count - 1);
-  const heightBudget = topGap + drawerStackHeight + bottomGap;
+  const heightBudget =
+    FRAME_PROFILE_MM +
+    bottomGap +
+    drawerStackHeight +
+    topGap +
+    FRAME_PROFILE_MM;
   const heightRemaining = H - heightBudget;
   /** 图纸示例：层间距 110 = 102.5+7.5，底层 212.5 = 205+7.5，剩余约 40mm 为机架横梁/型材占位 */
   const isDrawingExamplePreset =
@@ -411,13 +441,13 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     warnings.push("抽屉宽度过小，请检查外宽与滑轨单侧厚度。");
   }
 
-  const railHeightsFromBottom: number[] = [];
-  let y = bottomGap;
-  for (let i = 0; i < count; i++) {
-    const h = resolvedHeights[i];
-    railHeightsFromBottom.push(round1(y));
-    y += h + (i < count - 1 ? gapBetweenDrawers : 0);
-  }
+  const { drawerBottomY, railBottomY } = layoutDrawersAndRails(
+    resolvedHeights,
+    bottomGap,
+    gapBetweenDrawers,
+  );
+  const railHeightsFromBottom = railBottomY.map(round1);
+  const drawerBottomsFromBottom = drawerBottomY.map(round1);
 
   const lines = aggregateLines([...frameLines, ...allDrawerLines]);
 
@@ -437,6 +467,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
     },
     layout: {
       railHeightsFromBottom,
+      drawerBottomsFromBottom,
       totalHeightWithCasters: H + casterHeight,
       drawerStackHeight: round1(drawerStackHeight),
       heightRemaining: round1(heightRemaining),

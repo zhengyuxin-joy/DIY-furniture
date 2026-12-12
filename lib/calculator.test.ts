@@ -2,6 +2,7 @@ import {
   calculateCabinet,
   computeSingleDrawer,
   EXAMPLE_INPUT,
+  layoutDrawersAndRails,
   matchesExampleBom,
 } from "./calculator";
 
@@ -32,6 +33,18 @@ const bracket = result.lines.find((l) => l.name.includes("L 角件"));
 const tnut = result.lines.find((l) => l.name.includes("2020 滑块螺母"));
 assert(bracket?.quantity === 28, "corner brackets 28");
 assert(tnut?.quantity === 24, "frame T-nuts 24");
+
+const layout = layoutDrawersAndRails(
+  [205, 102.5, 102.5, 102.5],
+  10,
+  7.5,
+);
+assert(layout.railBottomY[0] === 30, "first rail above bottom frame (20+10)");
+assert(layout.drawerBottomY[0] === 50, "drawer on rail top (30+20)");
+assert(
+  result.layout.railHeightsFromBottom[0] === 30,
+  "layout exported to result",
+);
 
 const vertSmall = result.lines.filter(
   (l) => l.category === "drawer" && l.name.includes("竖向") && l.spec === "72.5 mm",

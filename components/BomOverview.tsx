@@ -36,9 +36,8 @@ function groupLines(lines: BomLine[]) {
 export function BomOverview({ lines }: { lines: BomLine[] }) {
   const groups = groupLines(lines);
   const headline = groups
-    .filter((g) => g.category === "frame" || g.category === "drawer")
-    .flatMap((g) => g.lines)
-    .slice(0, 4);
+    .find((g) => g.category === "frame")
+    ?.lines.slice(0, 4) ?? [];
 
   return (
     <div className="space-y-4">

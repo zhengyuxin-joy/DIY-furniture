@@ -195,34 +195,41 @@ function WireFrame({
 
 function CabinetScene({ input }: { input: CabinetInput }) {
   const result = useMemo(() => calculateCabinet(input), [input]);
-  const { length: L, width: W, height: H, gapBetweenDrawers, bottomGap } = input;
+  const { length: L, width: W, height: H } = input;
   const drawerHeights = result.layout.resolvedDrawerHeights;
+  const drawerBottoms = result.layout.drawerBottomsFromBottom;
+  const railBottoms = result.layout.railHeightsFromBottom;
   const p = FRAME_PROFILE_MM;
   const vertX = W / 2 - p / 2;
   const vertZ = L / 2 - p / 2;
   const drawerW = result.drawer.outerWidth;
   const drawerD = result.drawer.outerDepth;
 
-  let drawerY = bottomGap;
-  const drawerMeshes: React.ReactNode[] = [];
-  for (let i = 0; i < drawerHeights.length; i++) {
-    const dh = drawerHeights[i];
-    drawerMeshes.push(
-      <Drawer1515Frame
-        key={`drawer-${i}`}
-        outerW={drawerW}
-        outerD={drawerD}
-        outerH={dh}
-        centerY={drawerY + dh / 2}
-      />,
-    );
-    drawerY += dh + (i < drawerHeights.length - 1 ? gapBetweenDrawers : 0);
-  }
+  const drawerMeshes = drawerHeights.map((dh, i) => (
+    <Drawer1515Frame
+      key={`drawer-${i}`}
+      outerW={drawerW}
+      outerD={drawerD}
+      outerH={dh}
+      centerY={(drawerBottoms[i] ?? 0) + dh / 2}
+    />
+  ));
 
-  const railYs = result.layout.railHeightsFromBottom;
-  const railMeshes = railYs.flatMap((y, i) => [
-    <ProfileBox key={`rail-l-${i}`} size={[p, p, L - 2 * p]} position={[-vertX, y + p / 2, 0]} color="#dc2626" edgeColor="#fca5a5" />,
-    <ProfileBox key={`rail-r-${i}`} size={[p, p, L - 2 * p]} position={[vertX, y + p / 2, 0]} color="#dc2626" edgeColor="#fca5a5" />,
+  const railMeshes = railBottoms.flatMap((railBottom, i) => [
+    <ProfileBox
+      key={`rail-l-${i}`}
+      size={[p, p, L - 2 * p]}
+      position={[-vertX, railBottom + p / 2, 0]}
+      color="#dc2626"
+      edgeColor="#fca5a5"
+    />,
+    <ProfileBox
+      key={`rail-r-${i}`}
+      size={[p, p, L - 2 * p]}
+      position={[vertX, railBottom + p / 2, 0]}
+      color="#dc2626"
+      edgeColor="#fca5a5"
+    />,
   ]);
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CabinetInput, CalculationResult } from "@/lib/calculator";
+import { FRAME_PROFILE_MM } from "@/lib/calculator";
 
 const DRAWER_FILL = [
   "hsl(199 89% 48% / 0.6)",
@@ -37,11 +38,19 @@ export function CabinetFrontDiagram({
   const blocks: Block[] = [];
 
   let yBottom = padTop + totalH;
+  const frameBand = FRAME_PROFILE_MM * scale;
+  yBottom -= frameBand;
+  blocks.push({
+    y: yBottom,
+    h: frameBand,
+    label: "底框2020",
+    kind: "gap",
+  });
   yBottom -= bottomGap * scale;
   blocks.push({
     y: yBottom,
     h: bottomGap * scale,
-    label: `底 ${bottomGap}`,
+    label: `底隙${bottomGap}`,
     kind: "gap",
   });
 
