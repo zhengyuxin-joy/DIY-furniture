@@ -14,7 +14,6 @@ import {
   type DrawerHeightMode,
 } from "@/lib/calculator";
 import {
-  bomToCsv,
   buildPanelCutList,
   buildProfileCutList,
   buildProfileCutTable,
@@ -185,20 +184,6 @@ export function CalculatorApp() {
             }
           >
             导出采购单 CSV
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              downloadBlob(
-                "cabinet-bom.csv",
-                bomToCsv(appliedInput, result),
-                "text/csv;charset=utf-8",
-              )
-            }
-          >
-            导出完整 BOM
           </Button>
         </div>
       </header>
