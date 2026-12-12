@@ -16,7 +16,6 @@ export const CABINET_HAS_BOTTOM_HORIZONTAL_FRAME = CABINET_BOTTOM_WIDTH_BARS;
 
 /** 图纸：2020 内置角槽（楔紧槽内，随件配螺丝、不用滑块螺母）、1515 三通、滑轨紧固 */
 export const DRAWER_CUBE_COUNT = 8;
-export const SCREWS_M4_PER_CUBE = 3;
 export const SCREWS_M4_PER_HANDLE = 2;
 export const SLIDE_TNUTS_2020_PER_RAIL = 3;
 export const SLIDE_TNUTS_1515_PER_DRAWER = 4;
@@ -274,7 +273,7 @@ export function computeSingleDrawer(
       spec: `${round1(profW)} mm`,
       quantity: 4,
       unit: "根",
-      note: "其中 1 根为抽屉正面：拉手孔距 96 mm，M5 过孔（§13）",
+      note: "其中 1 根为抽面：M5 过孔 ×2、孔距 96 mm（§13）",
     },
     {
       category: "drawer",
@@ -289,7 +288,7 @@ export function computeSingleDrawer(
       spec: `${round1(profH)} mm`,
       quantity: 4,
       unit: "根",
-      note: "两端攻 M4 牙，深 12mm",
+      note: "需两端攻 M4 牙，深 12 mm（§10–11）",
     },
     {
       category: "hardware",
@@ -297,15 +296,7 @@ export function computeSingleDrawer(
       spec: "1515",
       quantity: 8,
       unit: "个",
-      note: "选无顶丝限位款，抽面更平整",
-    },
-    {
-      category: "hardware",
-      name: "M4 内六角螺丝",
-      spec: "紧固 1515 三通",
-      quantity: DRAWER_CUBE_COUNT * SCREWS_M4_PER_CUBE,
-      unit: "颗",
-      note: "竖向型材两端攻 M4 牙深 12mm",
+      note: "无顶丝限位款；随件配紧固螺丝，不需另购",
     },
     {
       category: "hardware",
@@ -452,7 +443,7 @@ export function calculateCabinet(input: CabinetInput): CalculationResult {
       spec: `${H} mm`,
       quantity: 4,
       unit: "根",
-      note: "底部攻 M6 牙，装脚轮",
+      note: "底端攻 M6 牙，装脚轮（§1）",
     },
     {
       category: "frame",

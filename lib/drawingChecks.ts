@@ -71,15 +71,15 @@ export function buildDrawingChecks(
   });
 
   const cube = result.lines.find((l) => l.name.includes("方形三通"));
-  const m4 = result.lines
-    .filter((l) => l.name.includes("M4") && l.spec.includes("三通"))
+  const handleM4 = result.lines
+    .filter((l) => l.name.includes("M4") && l.spec.includes("拉手"))
     .reduce((s, l) => s + l.quantity, 0);
   checks.push({
     step: "§10–11",
-    title: "1515 三通与 M4",
+    title: "1515 三通与型材攻丝",
     status:
-      cube?.quantity === count * 8 && m4 === count * 24 ? "ok" : "info",
-    detail: `三通 ${cube?.quantity ?? "?"}（8/抽）· M4 紧固 ${m4} 颗（24/抽）· 竖向攻 M4 深 12mm；正面宽料拉手孔距 96。`,
+      cube?.quantity === count * 8 && handleM4 === count * 2 ? "ok" : "info",
+    detail: `三通 ${cube?.quantity ?? "?"}（8/抽，随件螺丝）· 竖向 ${count * 4} 根两端攻 M4 深 12mm · 拉手 M4 ×${handleM4}（另购）· 抽面 M5 过孔孔距 96。`,
   });
 
   const panelLines = result.lines.filter((l) => l.category === "panel");

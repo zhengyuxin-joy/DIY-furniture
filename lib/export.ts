@@ -1,5 +1,12 @@
 import type { BomLine, CabinetInput, CalculationResult } from "./calculator";
 import { categoryLabel } from "./labels";
+import {
+  buildProfileMachining,
+  type ProfileMachiningRow,
+} from "./profileMachining";
+
+export type { ProfileMachiningRow };
+export { buildProfileMachining };
 
 export interface ProfileCutRow {
   series: "2020" | "1515";
@@ -156,6 +163,26 @@ export function cutListToCsv(
       p.note ?? "",
     ]),
   ];
+
+  const machining = buildProfileMachining(
+    result.layout.resolvedDrawerHeights.length,
+  );
+  if (machining.length > 0) {
+    sections.push(
+      [],
+      ["型材加工（攻丝/钻孔）"],
+      ["步骤", "系列", "型材", "加工", "说明", "根数", "加工次数"],
+      ...machining.map((m) => [
+        m.stepRef,
+        m.series,
+        m.profileName,
+        m.operation,
+        m.detail,
+        m.quantityBars,
+        m.quantitySites,
+      ]),
+    );
+  }
 
   const profileTotal = profiles.reduce(
     (s, p) => s + p.lengthMm * p.quantity,

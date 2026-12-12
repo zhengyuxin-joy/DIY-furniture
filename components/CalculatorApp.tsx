@@ -19,6 +19,7 @@ import {
   bomToCsv,
   buildPanelCutList,
   buildProfileCutList,
+  buildProfileMachining,
   cutListToCsv,
 } from "@/lib/export";
 import { categoryLabel } from "@/lib/labels";
@@ -182,6 +183,10 @@ export function CalculatorApp() {
   const panelCuts = useMemo(
     () => buildPanelCutList(result.lines),
     [result.lines],
+  );
+  const profileMachining = useMemo(
+    () => buildProfileMachining(result.layout.resolvedDrawerHeights.length),
+    [result.layout.resolvedDrawerHeights.length],
   );
 
   const setNum = (key: keyof CabinetInput, value: string) => {
@@ -485,7 +490,11 @@ export function CalculatorApp() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CutListOverview profiles={profileCuts} panels={panelCuts} />
+              <CutListOverview
+                profiles={profileCuts}
+                panels={panelCuts}
+                machining={profileMachining}
+              />
               <HardwareOverview lines={result.lines} />
               <AcrylicPanelsDiagram panels={panelCuts} />
             </CardContent>

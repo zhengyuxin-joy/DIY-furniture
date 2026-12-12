@@ -7,6 +7,7 @@ import {
   layoutDrawersAndRails,
   matchesExampleBom,
 } from "./calculator";
+import { buildProfileMachining } from "./profileMachining";
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg);
@@ -73,14 +74,26 @@ assert(
   "no T-nuts for corner slots",
 );
 
-const m4conn = result.lines
-  .filter((l) => l.name.includes("M4") && l.spec.includes("三通"))
-  .reduce((s, l) => s + l.quantity, 0);
 const cubes = result.lines
   .filter((l) => l.name.includes("方形三通"))
   .reduce((s, l) => s + l.quantity, 0);
-assert(m4conn === 96, "M4 for cubes 24×4 drawers");
 assert(cubes === 32, "8 cubes per drawer × 4");
+assert(
+  !result.lines.some(
+    (l) => l.name.includes("M4") && l.spec.includes("三通"),
+  ),
+  "cube screws bundled with connectors",
+);
+
+const machining = buildProfileMachining(4);
+assert(
+  machining.find((m) => m.profileName === "立柱")?.quantitySites === 4,
+  "M6 tap on 4 posts",
+);
+assert(
+  machining.find((m) => m.profileName === "竖向型材")?.quantityBars === 16,
+  "vertical 1515 tap both ends",
+);
 
 const layout = layoutDrawersAndRails(
   [205, 102.5, 102.5, 102.5],
