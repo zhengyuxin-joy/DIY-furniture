@@ -259,10 +259,25 @@ function InternalCornerSlot({
   );
 }
 
-function cornerSlotRotationY(x: number, z: number): number {
-  if (x < 0 && z < 0) return 0;
-  if (x > 0 && z < 0) return Math.PI / 2;
-  if (x > 0 && z > 0) return Math.PI;
+/** 立柱中心 (x,z) 处，朝柜内的型材内转角（宽/深梁与立柱相交处） */
+function innerFrameCornerMm(
+  pillarX: number,
+  pillarZ: number,
+  y: number,
+  profile: number,
+): [number, number, number] {
+  return [
+    pillarX + (pillarX < 0 ? profile / 2 : -profile / 2),
+    y,
+    pillarZ + (pillarZ < 0 ? profile / 2 : -profile / 2),
+  ];
+}
+
+/** L 形角槽开口朝 +X、+Z（前左内角），按象限旋转 */
+function cornerSlotRotationY(pillarX: number, pillarZ: number): number {
+  if (pillarX < 0 && pillarZ < 0) return 0;
+  if (pillarX > 0 && pillarZ < 0) return Math.PI / 2;
+  if (pillarX > 0 && pillarZ > 0) return Math.PI;
   return -Math.PI / 2;
 }
 
@@ -557,8 +572,6 @@ function CabinetScene({ input }: { input: CabinetInput }) {
   });
 
   const railLen = L - 2 * p;
-  const railHalf = railLen / 2;
-  const cornerInset = p * 0.38;
   const pillarCorners: [number, number][] = [
     [-vertX, -vertZ],
     [vertX, -vertZ],
@@ -623,50 +636,30 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, H - p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, H - p / 2, 0]} color="#cbd5e1" />
-      {/* 内置角槽：机架四角内转角（§5）+ 托梁端四角 */}
-      {pillarCorners.map(([x, z], i) => (
+      {/* 内置角槽 §5：仅占四柱内转角；托梁层在相同四角高度各装一件（托梁端） */}
+      {pillarCorners.map(([px, pz], i) => (
         <InternalCornerSlot
           key={`ics-bottom-${i}`}
-          rotateY={cornerSlotRotationY(x, z)}
-          position={[
-            x + (x < 0 ? cornerInset : -cornerInset),
-            p / 2,
-            z,
-          ]}
+          rotateY={cornerSlotRotationY(px, pz)}
+          position={innerFrameCornerMm(px, pz, p / 2, p)}
         />
       ))}
-      {pillarCorners.map(([x, z], i) => (
+      {pillarCorners.map(([px, pz], i) => (
         <InternalCornerSlot
           key={`ics-top-${i}`}
-          rotateY={cornerSlotRotationY(x, z)}
-          position={[
-            x + (x < 0 ? cornerInset : -cornerInset),
-            H - p / 2,
-            z + (z < 0 ? cornerInset : -cornerInset),
-          ]}
+          rotateY={cornerSlotRotationY(px, pz)}
+          position={innerFrameCornerMm(px, pz, H - p / 2, p)}
         />
       ))}
-      {railBottoms.slice(1).flatMap((railBottom, li) => {
-        const y = railBottom + p / 2;
-        return (
-          [
-            [-vertX, -railHalf],
-            [-vertX, railHalf],
-            [vertX, -railHalf],
-            [vertX, railHalf],
-          ] as [number, number][]
-        ).map(([x, z], j) => (
+      {railBottoms.slice(1).flatMap((railBottom, li) =>
+        pillarCorners.map(([px, pz], j) => (
           <InternalCornerSlot
-            key={`ics-rail-end-${li}-${j}`}
-            rotateY={cornerSlotRotationY(x, z)}
-            position={[
-              x + (x < 0 ? cornerInset : -cornerInset),
-              y,
-              z + (z < 0 ? cornerInset : -cornerInset),
-            ]}
+            key={`ics-rail-${li}-${j}`}
+            rotateY={cornerSlotRotationY(px, pz)}
+            position={innerFrameCornerMm(px, pz, railBottom + p / 2, p)}
           />
-        ));
-      })}
+        )),
+      )}
       {railMeshes}
       {drawerMeshes}
       {[
@@ -696,7 +689,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        橙=内置角槽（框体四角内转角/托梁端角）· 绿=滑块螺母 · 灰=侧装滑轨 · 红=托梁
+        橙=内置角槽（四柱内转角，托梁层同角）· 绿=滑块螺母 · 灰=滑轨 · 红=托梁
       </p>
     </div>
   );
