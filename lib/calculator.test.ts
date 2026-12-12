@@ -28,6 +28,10 @@ const bottom = smallPanels.find((l) => l.name.includes("底板"));
 assert(front?.spec === "252 × 76.5 mm", "front panel per drawing §14");
 assert(side?.spec === "498 × 76.5 mm", "side panel per drawing §14");
 assert(bottom?.spec === "498 × 252 mm", "bottom panel per drawing §14");
+assert(
+  [front, side, bottom].every((p) => p?.note?.includes("四角各切")),
+  "all panel types need 4 corner notches per §13",
+);
 
 const bracket = result.lines.find((l) => l.name.includes("L 角件"));
 const tnut = result.lines.find((l) => l.name.includes("2020 滑块螺母"));

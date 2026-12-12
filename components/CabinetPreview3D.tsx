@@ -348,15 +348,13 @@ function CabinetScene({ input }: { input: CabinetInput }) {
       {[[-vertX, -vertZ], [vertX, -vertZ], [vertX, vertZ], [-vertX, vertZ]].map(([x, z], i) => (
         <ProfileBox key={`vert-${i}`} size={[p, H, p]} position={[x, H / 2, z]} color="#94a3b8" />
       ))}
-      {/* 顶框 + 底框（最底层含前后宽梁一圈，与图纸红框一致） */}
+      {/* 顶框四角 + 底框仅前后宽梁（底层左右无深梁） */}
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, H - p / 2, -vertZ]} color="#cbd5e1" />
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, H - p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, -vertZ]} color="#cbd5e1" />
       <ProfileBox size={[W - 2 * p, p, p]} position={[0, p / 2, vertZ]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, H - p / 2, 0]} color="#cbd5e1" />
       <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, H - p / 2, 0]} color="#cbd5e1" />
-      <ProfileBox size={[p, p, L - 2 * p]} position={[-vertX, p / 2, 0]} color="#cbd5e1" />
-      <ProfileBox size={[p, p, L - 2 * p]} position={[vertX, p / 2, 0]} color="#cbd5e1" />
       {railMeshes}
       {slideMeshes}
       {drawerMeshes}
@@ -376,7 +374,7 @@ export function CabinetPreview3D({ input }: { input: CabinetInput }) {
         <OrbitControls makeDefault target={[0, input.height / 2000, 0]} />
       </Canvas>
       <p className="border-t px-2 py-1.5 text-center text-[10px] text-muted-foreground">
-        灰=2020顶/底框 · 红=侧托梁（无前沿）· 浅蓝=亚克力 · 黄=滑轨
+        底框仅前后两根灰梁 · 底层左右无深梁 · 红=侧托梁 · 浅蓝=亚克力
       </p>
     </div>
   );

@@ -1,8 +1,10 @@
+import { panelCornerNotchNote } from "./panelCut";
+
 /**
  * 铝型材抽屉柜 BOM 计算 — 规则来自你的图纸：
  * - 机架：2020，立柱贯穿 H，横梁宽向 W-40、深向 L-40
  * - 抽屉：1515，型材长度 = 外尺寸 - 30（两端各 15 三通）
- * - 亚克力：长宽方向 +8（槽深 4×2），高度方向 +4；底板四角开 4×4 缺口
+ * - 亚克力：长宽方向 +8（槽深 4×2），高度方向 +4；**每片**四角各切 4×4 缺口
  */
 
 export const FRAME_PROFILE_MM = 20;
@@ -57,8 +59,11 @@ export const CONNECTOR_MM = 15;
 export const PANEL_INSET_LW_MM = 4;
 /** 高度方向：图纸清单为 72.5→76.5，总加 4 而非 +8 */
 export const PANEL_HEIGHT_EXTRA_MM = 4;
-/** 底板四角缺口边长（与清单备注一致） */
-export const PANEL_CORNER_NOTCH_MM = 4;
+export {
+  PANEL_CORNER_NOTCH_MM,
+  notchedPanelPath,
+  panelCornerNotchNote,
+} from "./panelCut";
 
 /** 抽屉外廓高度从下到上排列 */
 export type DrawerHeightMode = "manual" | "equal" | "proportional";
@@ -235,6 +240,7 @@ export function computeSingleDrawer(
       spec: `${round1(profW)} mm`,
       quantity: 4,
       unit: "根",
+      note: "其中 1 根为抽屉正面：拉手孔距 96 mm，M5 过孔（§13）",
     },
     {
       category: "drawer",
@@ -304,7 +310,7 @@ export function computeSingleDrawer(
       spec: `${round1(panelW)} × ${round1(panelH)} mm`,
       quantity: 2,
       unit: "片",
-      note: "四角各切 4×4 mm 缺口",
+      note: panelCornerNotchNote(),
     },
     {
       category: "panel",
@@ -312,7 +318,7 @@ export function computeSingleDrawer(
       spec: `${round1(panelL)} × ${round1(panelH)} mm`,
       quantity: 2,
       unit: "片",
-      note: "四角各切 4×4 mm 缺口",
+      note: panelCornerNotchNote(),
     },
     {
       category: "panel",
@@ -320,7 +326,7 @@ export function computeSingleDrawer(
       spec: `${round1(panelL)} × ${round1(panelW)} mm`,
       quantity: 1,
       unit: "片",
-      note: "四角各切 4×4 mm 缺口",
+      note: panelCornerNotchNote(),
     },
   ];
 }

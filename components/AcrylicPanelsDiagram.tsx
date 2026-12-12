@@ -7,32 +7,11 @@ import {
   PANEL_HEIGHT_EXTRA_MM,
   PANEL_INSET_LW_MM,
 } from "@/lib/calculator";
+import { notchedPanelPath } from "@/lib/panelCut";
 import { Badge } from "@/components/ui/badge";
 
 function formatDim(mm: number): string {
   return mm.toFixed(2);
-}
-
-function notchedRectPath(w: number, h: number, n: number): string {
-  return [
-    `M ${n} 0`,
-    `L ${w - n} 0`,
-    `L ${w - n} ${n}`,
-    `L ${w} ${n}`,
-    `L ${w} ${h - n}`,
-    `L ${w - n} ${h - n}`,
-    `L ${w - n} ${h}`,
-    `L ${n} ${h}`,
-    `L ${n} ${h - n}`,
-    `L 0 ${h - n}`,
-    `L 0 ${n}`,
-    `L ${n} ${n}`,
-    "Z",
-  ].join(" ");
-}
-
-function isBottomPanel(name: string): boolean {
-  return name.includes("底板");
 }
 
 type DimLineProps = {
@@ -63,7 +42,6 @@ function HorizontalDim({
   const off = (below ? 18 : -18) / scale;
   const ty = y + off;
   const ey0 = y + (below ? ext : -ext);
-  const ey1 = y + (below ? ext : -ext);
   return (
     <g className="text-[11px] fill-foreground">
       <line
@@ -79,7 +57,7 @@ function HorizontalDim({
         x1={ox + x1}
         y1={oy + y}
         x2={ox + x1}
-        y2={oy + ey1}
+        y2={oy + ey0}
         stroke="currentColor"
         strokeWidth={1 / scale}
         opacity={0.5}
@@ -171,42 +149,38 @@ function VerticalDim({
   );
 }
 
-function NotchCallout({
+function CornerNotch({
   x,
   y,
   scale,
-  ox,
-  oy,
-}: DimLineProps & { x: number; y: number }) {
+  showLabel,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  showLabel?: boolean;
+}) {
   const n = PANEL_CORNER_NOTCH_MM;
   const s = 1 / scale;
   return (
     <g>
-      <line
-        x1={ox + x}
-        y1={oy + y}
-        x2={ox + x + n}
-        y2={oy + y}
+      <path
+        d={`M ${x} ${y} h ${n} v ${n} h ${-n} Z`}
+        fill="none"
         stroke="#dc2626"
-        strokeWidth={1.2 * s}
+        strokeWidth={1.4 * s}
       />
-      <line
-        x1={ox + x}
-        y1={oy + y}
-        x2={ox + x}
-        y2={oy + y + n}
-        stroke="#dc2626"
-        strokeWidth={1.2 * s}
-      />
-      <text
-        x={ox + x + n + 4 / scale}
-        y={oy + y + n / 2}
-        fontSize={10 / scale}
-        fill="#dc2626"
-        className="font-mono"
-      >
-        {n}×{n}
-      </text>
+      {showLabel && (
+        <text
+          x={x + n + 5 / scale}
+          y={y + n / 2}
+          fontSize={10 / scale}
+          fill="#dc2626"
+          className="font-mono"
+        >
+          {n}×{n}
+        </text>
+      )}
     </g>
   );
 }
@@ -215,7 +189,6 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
   const arrowId = useId().replace(/:/g, "");
   const W = row.widthMm;
   const H = row.heightMm;
-  const bottom = isBottomPanel(row.name);
   const notch = PANEL_CORNER_NOTCH_MM;
   const profW = W - 2 * PANEL_INSET_LW_MM;
   const profH = H - PANEL_HEIGHT_EXTRA_MM;
@@ -229,9 +202,7 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
   const oy = pad;
   const scale = 1;
 
-  const cutPath = bottom
-    ? notchedRectPath(W, H, notch)
-    : `M 0 0 H ${W} V ${H} H 0 Z`;
+  const cutPath = notchedPanelPath(W, H, notch);
 
   return (
     <svg
@@ -263,7 +234,6 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
       />
 
       <g transform={`translate(${ox}, ${oy})`}>
-        {/* 型材槽位参考（与你 CAD 里 244×72.5 同款净寸） */}
         <rect
           x={insetX}
           y={insetY}
@@ -295,16 +265,17 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
           strokeLinejoin="miter"
         />
 
-        {bottom && (
-          <NotchCallout x={0} y={H - notch} scale={scale} ox={0} oy={0} />
-        )}
+        {/* 四角缺口（§13 每片相同） */}
+        <CornerNotch x={0} y={0} scale={scale} showLabel />
+        <CornerNotch x={W - notch} y={0} scale={scale} />
+        <CornerNotch x={W - notch} y={H - notch} scale={scale} />
+        <CornerNotch x={0} y={H - notch} scale={scale} />
 
-        {/* 与你 CAD 一致：标注 1515 槽内净长宽（例 244.00×72.50） */}
         <HorizontalDim
-          x0={insetX}
-          x1={insetX + profW}
+          x0={0}
+          x1={W}
           y={H}
-          label={formatDim(profW)}
+          label={formatDim(W)}
           scale={scale}
           ox={0}
           oy={0}
@@ -312,10 +283,10 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
           below
         />
         <VerticalDim
-          y0={insetY}
-          y1={insetY + profH}
+          y0={0}
+          y1={H}
           x={W}
-          label={formatDim(profH)}
+          label={formatDim(H)}
           scale={scale}
           ox={0}
           oy={0}
@@ -323,14 +294,28 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
           right
         />
 
-        <text
-          x={W / 2}
-          y={-8 / scale}
-          textAnchor="middle"
-          className="fill-muted-foreground font-mono text-[9px] tabular-nums"
-        >
-          外轮廓 {formatDim(W)}×{formatDim(H)}（含两侧各 +{PANEL_INSET_LW_MM} 入槽）
-        </text>
+        <HorizontalDim
+          x0={insetX}
+          x1={insetX + profW}
+          y={insetY + profH / 2}
+          label={formatDim(profW)}
+          scale={scale}
+          ox={0}
+          oy={0}
+          arrowId={arrowId}
+          below={false}
+        />
+        <VerticalDim
+          y0={insetY}
+          y1={insetY + profH}
+          x={insetX + profW / 2}
+          label={formatDim(profH)}
+          scale={scale}
+          ox={0}
+          oy={0}
+          arrowId={arrowId}
+          right={false}
+        />
       </g>
 
       <text
@@ -339,7 +324,8 @@ function PanelCutDrawing({ row }: { row: PanelCutRow }) {
         textAnchor="middle"
         className="fill-muted-foreground text-[10px]"
       >
-        红框=外轮廓刀路 · 白框=1515 槽内净敞口 · 厚 {row.thicknessMm} mm
+        红刀路含四角 {notch}×{notch} 切角 · 外廓 {formatDim(W)}×{formatDim(H)} mm · 厚{" "}
+        {row.thicknessMm} mm
       </text>
     </svg>
   );
@@ -353,8 +339,8 @@ export function AcrylicPanelsDiagram({ panels }: { panels: PanelCutRow[] }) {
       <div>
         <p className="text-sm font-medium">亚克力切割图</p>
         <p className="text-xs text-muted-foreground">
-          按导出的切割尺寸出图；底板四角各切 {PANEL_CORNER_NOTCH_MM}×
-          {PANEL_CORNER_NOTCH_MM} mm 缺口（与清单备注一致）
+          与 §13 一致：前/后、侧板、底板每片均在四角切掉 {PANEL_CORNER_NOTCH_MM}×
+          {PANEL_CORNER_NOTCH_MM} mm 方块后再入槽
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -367,8 +353,11 @@ export function AcrylicPanelsDiagram({ panels }: { panels: PanelCutRow[] }) {
               <div>
                 <p className="text-sm font-medium">{p.name}</p>
                 <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                  外轮廓 {formatDim(p.widthMm)} × {formatDim(p.heightMm)} mm
+                  外廓 {formatDim(p.widthMm)} × {formatDim(p.heightMm)} mm
                 </p>
+                {p.note && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{p.note}</p>
+                )}
               </div>
               <Badge variant="secondary">×{p.quantity}</Badge>
             </div>

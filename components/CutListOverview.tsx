@@ -59,6 +59,9 @@ export function CutListOverview({
                 {p.widthMm} × {p.heightMm} × {p.thicknessMm}
               </p>
               <p className="text-sm">× {p.quantity} 片</p>
+              {p.note && (
+                <p className="text-[11px] text-muted-foreground">{p.note}</p>
+              )}
             </div>
           ))}
         </div>
