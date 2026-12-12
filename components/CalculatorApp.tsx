@@ -1,7 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
+import { CabinetPreview3D } from "@/components/CabinetPreview3D";
 import { CabinetFrontDiagram } from "@/components/CabinetFrontDiagram";
 import { AcrylicPanelsDiagram } from "@/components/AcrylicPanelsDiagram";
 import { CutListOverview } from "@/components/CutListOverview";
@@ -46,19 +46,6 @@ import {
   SLIDE_CLEARANCE_PRESETS,
   slidePresetIdForGap,
 } from "@/lib/slidePresets";
-
-const CabinetPreview3D = dynamic(
-  () =>
-    import("@/components/CabinetPreview3D").then((m) => m.CabinetPreview3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full min-h-[280px] items-center justify-center rounded-lg bg-muted/50 text-sm text-muted-foreground">
-        加载 3D…
-      </div>
-    ),
-  },
-);
 
 const MODE_LABEL: Record<DrawerHeightMode, string> = {
   proportional: "底层加高（2:1）",
