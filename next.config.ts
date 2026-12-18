@@ -1,8 +1,14 @@
 import type { NextConfig } from "next";
 
+/** GitHub Pages 在 /仓库名/ 子路径；Cloudflare 根路径部署不设 GITHUB_PAGES */
+const githubRepo = process.env.GITHUB_PAGES_REPOSITORY ?? "DIY-furniture";
+const useGithubPagesBase =
+  process.env.GITHUB_PAGES === "true" || process.env.GITHUB_PAGES === "1";
+
 const nextConfig: NextConfig = {
-  /** Cloudflare Pages：纯静态托管，算料与 3D 均在浏览器端 */
   output: "export",
+  basePath: useGithubPagesBase ? `/${githubRepo}` : undefined,
+  assetPrefix: useGithubPagesBase ? `/${githubRepo}/` : undefined,
   turbopack: {
     rules: {
       "*.css": {
